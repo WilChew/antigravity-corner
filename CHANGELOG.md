@@ -1,5 +1,24 @@
 # Changelog
 
+## [v1.3.0] - 2026-11-30
+
+### ✨ New Features & Enhancements / 新特性与核心优化
+- **Click-to-Toggle Mini Flyout Card (点击切换迷你状态卡片)** (`windows/floating-bar.ps1`):
+  - 单击悬浮胶囊即可呼出轻量精致的暗色磨砂卡片（采用 `WS_EX_NOACTIVATE`，不抢占编辑器/终端焦点）。
+  - 卡片集成：运行阶段与实时耗时、当前 Focus 任务、当前模型名称、5小时配额健康度、缓存命中率、上下文用量及活跃智能体数。
+  - **严格纯净技术指标**：完全移除任何金额与货币显示，零财务干扰。
+  - 再次点击胶囊或点击卡片自身即可平滑隐藏。
+- **High-DPI & Multi-Monitor Adaptive Scaling (高分屏与多显示器自适应缩放)** (`windows/floating-bar.ps1`):
+  - 接入 Win32 原生 `PER_MONITOR_AWARE_V2` DPI 模式，根据所在显示器动态换算缩放比率。
+  - 胶囊、卡片、文字、边框与矢量 Orbital-Spark 徽标在 100%~200% 缩放下均清晰锐利，无发白毛边。
+- **Granular Phase & Subagent Recognition (细分状态感知与多智能体感知)** (`sidecars/panel/main.mjs`, `windows/floating-bar.ps1`):
+  - 悬浮胶囊实时区分 `Thinking Xs`、`Tool Xs`、`Running Xs`、`Action Needed` 与 `Free`。
+  - 支持多智能体并发状态与任务标题实时同步。
+- **Seamless Updater Lifecycle (热更新自愈保障)** (`compat/update-worker.py`, `windows/start-floating-bar.vbs`):
+  - 在更新覆写文件前自动退出悬浮窗，规避 Windows 句柄占用导致的文件锁错误；更新完成后自动重新唤起，体验丝滑。
+
+---
+
 ## [v1.2.4] - 2026-11-26
 
 ### 🐛 Bug Fixes / 问题修复

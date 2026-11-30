@@ -817,8 +817,13 @@ def perform(plan, target, updates, progress=None):
             if validate_target(target) != current:
                 raise ValueError('Installed version changed')
             backup = updates / ('backup-' + str(uuid.uuid4()))
+            was_floating_bar = stop_floating_bar()
+            if was_floating_bar:
+                time.sleep(0.5)
             install_staged(stage, target, backup, current, latest, progress=progress,
                            strategy='files' if os.name == 'nt' else 'trees')
+            if was_floating_bar:
+                relaunch_floating_bar(target)
             result = {'version': latest, 'backup': str(backup), 'verified': True, 'reloadRequired': True}
         except RollbackError:
             # Preserve both the journal and previous runtime for manual retry.
@@ -830,6 +835,28 @@ def perform(plan, target, updates, progress=None):
         recover_transaction(working, target)  # Committed: clean staging only.
         report('complete')
         return result
+
+
+def stop_floating_bar():
+    if os.name != 'nt':
+        return False
+    try:
+        cmd = 'Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*floating-bar.ps1*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }'
+        proc = subprocess.run(['powershell.exe', '-NoProfile', '-Command', cmd], capture_output=True, timeout=10)
+        return True
+    except Exception:
+        return False
+
+
+def relaunch_floating_bar(target):
+    if os.name != 'nt':
+        return
+    try:
+        vbs = target / 'windows' / 'start-floating-bar.vbs'
+        if vbs.exists():
+            subprocess.Popen(['wscript.exe', str(vbs)], cwd=str(vbs.parent))
+    except Exception:
+        pass
 
 
 def emit_progress(value):

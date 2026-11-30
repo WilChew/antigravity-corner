@@ -45,19 +45,46 @@ let lastLiveWrite=0;
 function inspectConversationState(id){
   try{
     const dbFile=join(homedir(),'.gemini','antigravity','conversations',`${id}.db`);
-    if(!existsSync(dbFile))return 'running';
+    if(!existsSync(dbFile))return { state:'running', phase:'running', tool:null, focus:null };
     const db=new DatabaseSync(dbFile,{readOnly:true});
-    const stmt=db.prepare('SELECT idx, step_type, status FROM steps ORDER BY idx DESC LIMIT 5');
+    const stmt=db.prepare('SELECT idx, step_type, status, metadata, step_payload FROM steps ORDER BY idx DESC LIMIT 30');
     const rows=stmt.all();
     db.close();
-    if(!rows||rows.length===0)return 'running';
+    if(!rows||rows.length===0)return { state:'running', phase:'running', tool:null, focus:null };
+
+    let focus=null;
+    for(const r of rows){
+      const comb=String(r.metadata||'')+String(r.step_payload||'');
+      const focusM=comb.match(/"focus"\s*:\s*"([^"]+)"/);
+      if(focusM){
+        focus=focusM[1];
+        break;
+      }
+    }
+
     const statuses=rows.map(r=>Number(r.status));
     // 9: WAITING (Step is WAITING for user approval / action needed)
     // Only waiting if there is a waiting step and no step is actively generating/running (2, 8)
-    if(statuses.some(s=>s===9)&&!statuses.some(s=>s===2||s===8))return 'waiting';
-    return 'running';
+    if(statuses.some(s=>s===9)&&!statuses.some(s=>s===2||s===8)){
+      return { state:'waiting', phase:'waiting', tool:null, focus };
+    }
+
+    const top=rows[0];
+    const topStatus=Number(top.status);
+    const topType=Number(top.step_type);
+    let phase='running';
+    let tool=null;
+    if(topStatus===8||topType===15){
+      phase='thinking';
+    } else if(topStatus===2||topType===132||topType===101){
+      const comb=String(top.metadata||'')+String(top.step_payload||'');
+      const toolM=comb.match(/call_\d+[\s\x00-\x20]+([a-zA-Z0-9_]+)/);
+      tool=toolM?toolM[1]:null;
+      phase=tool?'tool':'running';
+    }
+    return { state:'running', phase, tool, focus };
   }catch{
-    return 'running';
+    return { state:'running', phase:'running', tool:null, focus:null };
   }
 }
 
@@ -71,11 +98,13 @@ function writeLiveStatus(base,usageSnap,projects,conversationId=null){
     const summaries=Array.isArray(store.summaries)?store.summaries:[];
     const candidateIds=new Set();
     const summaryStatusById=new Map();
+    const summaryTitleById=new Map();
     for(const s of summaries){
       const id=String(s?.id||'').toLowerCase();
       if(!id)continue;
       const st=String(s?.status||'');
       summaryStatusById.set(id,st);
+      if(s?.title)summaryTitleById.set(id,String(s.title));
       if(/RUNNING/i.test(st))candidateIds.add(id);
     }
     const speedId=String(sp.conversationId||conversationId||'').toLowerCase();
@@ -87,17 +116,17 @@ function writeLiveStatus(base,usageSnap,projects,conversationId=null){
     const runningTasks=[];
     const waitingTasks=[];
     for(const id of candidateIds){
-      let state=inspectConversationState(id);
-      if(state===null)state='running';
-      if(state==='idle'){
-        runningSince.delete(id);
-        continue;
-      }
+      const info=inspectConversationState(id);
+      const state=info.state;
       if(!runningSince.has(id))runningSince.set(id,now);
       const startedAt=runningSince.get(id)??now;
       const taskInfo={
         id,
         state,
+        phase:info.phase,
+        tool:info.tool,
+        focus:info.focus || summaryTitleById.get(id) || null,
+        title:summaryTitleById.get(id) || null,
         startedAt,
         elapsedSeconds:Math.max(0,Math.floor((now-startedAt)/1000))
       };
@@ -114,6 +143,7 @@ function writeLiveStatus(base,usageSnap,projects,conversationId=null){
     const hasWaiting=waitingTasks.length>0;
     const hasRunning=runningTasks.length>0;
     const activeTasks=[...waitingTasks,...runningTasks].sort((a,b)=>a.startedAt-b.startedAt);
+    const primaryTask=activeTasks[0]||null;
     let runningStartedAt=activeTasks.length>0?Math.min(...activeTasks.map(t=>t.startedAt)):null;
     const liveElapsed=runningStartedAt!==null?Math.max(0,Math.floor((now-runningStartedAt)/1000)):null;
 
@@ -132,8 +162,13 @@ function writeLiveStatus(base,usageSnap,projects,conversationId=null){
       running:hasRunning||hasWaiting,
       actionNeeded:hasWaiting,
       status:base?.connection!=='live'?(base?.connection||'offline'):(hasWaiting?'waiting':(hasRunning?'running':'idle')),
+      phase:base?.connection!=='live'?'offline':(hasWaiting?'waiting':(primaryTask?primaryTask.phase:'idle')),
+      tool:primaryTask?.tool||null,
+      focus:primaryTask?.focus||null,
+      taskTitle:primaryTask?.title||null,
       runningCount:runningTasks.length,
       waitingCount:waitingTasks.length,
+      agentCount:activeTasks.length,
       runningStartedAt,
       runningTasks:activeTasks,
       waitingTasks,

@@ -1,8 +1,15 @@
 ﻿# Antigravity Usage - Custom-Painted Windows Floating Status Capsule & Vector Logo
 # Zero external dependencies: anti-aliased .NET WinForms + GDI+ custom rendering.
-$createdNew = $false
-$script:singleMutex = New-Object System.Threading.Mutex($true, "Local\AntigravityUsageFloatingBar", [ref]$createdNew)
-if (-not $createdNew) { exit 0 }
+# Features: High-DPI Per-Monitor V2, Click-to-Toggle Mini Flyout Card, Edge Docking, Fine-Grained Phases.
+
+$script:singleMutex = New-Object System.Threading.Mutex($false, "Local\AntigravityUsageFloatingBar")
+$script:hasMutex = $false
+try {
+    $script:hasMutex = $script:singleMutex.WaitOne(0, $false)
+} catch [System.Threading.AbandonedMutexException] {
+    $script:hasMutex = $true
+}
+if (-not $script:hasMutex) { exit 0 }
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -21,6 +28,10 @@ public class AgPulseWin32 {
     public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")]
     public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+    [DllImport("user32.dll")]
+    public static extern bool SetProcessDpiAwarenessContext(IntPtr dpiFlag);
+    [DllImport("user32.dll")]
+    public static extern uint GetDpiForWindow(IntPtr hWnd);
 
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int x; public int y; }
@@ -93,7 +104,64 @@ public class AgCapsuleForm : Form {
         }
     }
 }
+public class AgFlyoutForm : Form {
+    protected override CreateParams CreateParams {
+        get {
+            CreateParams cp = base.CreateParams;
+            cp.ExStyle |= 0x80000;    // WS_EX_LAYERED
+            cp.ExStyle |= 0x80;       // WS_EX_TOOLWINDOW
+            cp.ExStyle |= 0x08000000; // WS_EX_NOACTIVATE (never steals focus)
+            return cp;
+        }
+    }
+    public AgFlyoutForm() {
+        this.DoubleBuffered = true;
+        this.AutoScaleMode = AutoScaleMode.None;
+    }
+    public void SetBitmap(Bitmap bitmap, byte opacity) {
+        if (!this.IsHandleCreated || bitmap == null) return;
+        IntPtr screenDc = AgPulseWin32.GetDC(IntPtr.Zero);
+        IntPtr memDc = AgPulseWin32.CreateCompatibleDC(screenDc);
+        IntPtr hBitmap = IntPtr.Zero;
+        IntPtr oldBitmap = IntPtr.Zero;
+        try {
+            hBitmap = bitmap.GetHbitmap(Color.FromArgb(0));
+            oldBitmap = AgPulseWin32.SelectObject(memDc, hBitmap);
+            var size = new AgPulseWin32.SIZE { cx = bitmap.Width, cy = bitmap.Height };
+            var src = new AgPulseWin32.POINT { x = 0, y = 0 };
+            var dst = new AgPulseWin32.POINT { x = this.Left, y = this.Top };
+            var blend = new AgPulseWin32.BLENDFUNCTION {
+                BlendOp = 0,
+                BlendFlags = 0,
+                SourceConstantAlpha = opacity,
+                AlphaFormat = 1
+            };
+            AgPulseWin32.UpdateLayeredWindow(this.Handle, screenDc, ref dst, ref size, memDc, ref src, 0, ref blend, 2);
+        } finally {
+            AgPulseWin32.ReleaseDC(IntPtr.Zero, screenDc);
+            if (hBitmap != IntPtr.Zero) {
+                AgPulseWin32.SelectObject(memDc, oldBitmap);
+                AgPulseWin32.DeleteObject(hBitmap);
+            }
+            AgPulseWin32.DeleteDC(memDc);
+        }
+    }
+}
 "@
+
+# Enable Per-Monitor V2 DPI awareness (-4)
+try {
+    [AgPulseWin32]::SetProcessDpiAwarenessContext([IntPtr](-4)) | Out-Null
+} catch {}
+
+function Get-CurrentDpiScale([IntPtr]$hWnd) {
+    try {
+        $dpi = [AgPulseWin32]::GetDpiForWindow($hWnd)
+        if ($dpi -gt 0) { return [double]($dpi / 96.0) }
+    } catch {}
+    return 1.0
+}
+
 $consolePtr = [AgPulseWin32]::GetConsoleWindow()
 if ($consolePtr -ne [IntPtr]::Zero) { [AgPulseWin32]::ShowWindow($consolePtr, 0) | Out-Null }
 
@@ -102,20 +170,6 @@ $SidecarFile = Join-Path $env:USERPROFILE ".gemini\antigravity\sidecar_data\anti
 $ConfigFile  = Join-Path $env:USERPROFILE ".gemini\antigravity\sidecar_data\antigravity-pulse\panel\data\floating-bar-config.json"
 $StartupReg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 $StartupName = "AntigravityUsageFloatingBar"
-
-function Format-Compact([double]$n) {
-    if ($n -ge 1e9) { return "{0:0.#}B" -f ($n / 1e9) }
-    if ($n -ge 1e6) { return "{0:0.#}M" -f ($n / 1e6) }
-    if ($n -ge 1e3) { return "{0:0.#}K" -f ($n / 1e3) }
-    return [string][math]::Round($n)
-}
-
-function Format-CostMYR([double]$tokens) {
-    if ($tokens -le 0) { return "RM0.00" }
-    $rm = ($tokens / 1000000.0) * 0.15 * 4.45
-    if ($rm -lt 0.01) { return "RM<0.01" }
-    return "RM{0:N2}" -f $rm
-}
 
 function Format-Elapsed($sec) {
     if ($null -eq $sec -or $sec -le 0) { return "" }
@@ -255,12 +309,16 @@ $script:accentColor = $ColorOffline
 $script:quotaRingColor = $null
 $script:quotaWarning   = $false
 $script:pulsePhase  = 0.0
+$script:dpiScale    = 1.0
+$script:latestStatusData = $null
+$script:flyoutVisible = $false
 
 $script:dockEdge = if ($cfg.DockEdge) { [string]$cfg.DockEdge } else { "none" }
 $script:isDocked = if ($null -ne $cfg.IsDocked) { [bool]$cfg.IsDocked } else { $false }
-$script:expandedWidth  = 128
+$script:expandedWidth  = 138
 $script:expandedHeight = 36
 
+# Main Capsule Form
 $form = New-Object AgCapsuleForm
 $form.Text = "Antigravity Usage"
 $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
@@ -269,6 +327,21 @@ $form.TopMost = $cfg.TopMost
 $form.ShowInTaskbar = $false
 $form.Height = 36
 $form.Width = 148
+
+# Mini Flyout Card Form
+$flyout = New-Object AgFlyoutForm
+$flyout.Text = "Antigravity Flyout"
+$flyout.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+$flyout.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+$flyout.TopMost = $true
+$flyout.ShowInTaskbar = $false
+$flyout.Size = New-Object System.Drawing.Size(284, 146)
+
+# Clicking the flyout card itself closes it
+$flyout.Add_MouseDown({
+    param($s, $e)
+    Hide-Flyout
+})
 
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $edgeMargin = 16
@@ -282,7 +355,6 @@ $form.Location = New-Object System.Drawing.Point($cfg.X, $cfg.Y)
 
 function Clamp-ToWorkingArea() {
     $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea
-    $pad = 4
     $minX = $wa.Left
     $maxX = [math]::Max($minX, $wa.Right - $form.Width)
     $minY = $wa.Top
@@ -295,12 +367,15 @@ function Clamp-ToWorkingArea() {
 }
 Clamp-ToWorkingArea
 
-$fontStatus = New-Object System.Drawing.Font("Segoe UI Semibold", 9.5, [System.Drawing.FontStyle]::Regular)
-$fontTask   = New-Object System.Drawing.Font("Segoe UI Semibold", 8.5, [System.Drawing.FontStyle]::Regular)
-$fontArrow  = New-Object System.Drawing.Font("Segoe UI Symbol", 8.0, [System.Drawing.FontStyle]::Bold)
 [string[]]$script:statusLines = @("Free")
 
 function Update-CapsuleWidth() {
+    $dpi = Get-CurrentDpiScale $form.Handle
+    $script:dpiScale = $dpi
+
+    $fontStatus = New-Object System.Drawing.Font("Segoe UI Semibold", (9.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontTask   = New-Object System.Drawing.Font("Segoe UI Semibold", (8.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+
     [string[]]$lines = @($script:statusLines)
     if ($lines.Count -eq 0) { [string[]]$lines = @([string]$script:statusText) }
     $isMulti = $lines.Count -ge 2
@@ -319,9 +394,13 @@ function Update-CapsuleWidth() {
     $sfM.Dispose()
     $g.Dispose()
     $tmpBmp.Dispose()
+    $fontStatus.Dispose()
+    $fontTask.Dispose()
 
-    $desiredW = [int][math]::Max(96, [math]::Min(220, [math]::Ceiling($maxW) + 58))
-    $desiredH = if ($isMulti) { 48 } else { 36 }
+    $minW = [int][math]::Round(98 * $dpi)
+    $maxLimitW = [int][math]::Round(260 * $dpi)
+    $desiredW = [int][math]::Max($minW, [math]::Min($maxLimitW, [math]::Ceiling($maxW) + [int][math]::Round(56 * $dpi)))
+    $desiredH = if ($isMulti) { [int][math]::Round(48 * $dpi) } else { [int][math]::Round(36 * $dpi) }
     $script:expandedWidth  = $desiredW
     $script:expandedHeight = $desiredH
 
@@ -329,7 +408,7 @@ function Update-CapsuleWidth() {
 
     if ($script:isDocked -and $script:dockEdge -ne "none") {
         # Collapsed mode: shrink to edge tab
-        $tabW = 22
+        $tabW = [int][math]::Round(22 * $dpi)
         switch ($script:dockEdge) {
             "right" {
                 $ny = [math]::Max($wa.Top + 6, [math]::Min($wa.Bottom - $desiredH - 8, $form.Top))
@@ -340,8 +419,8 @@ function Update-CapsuleWidth() {
                 $form.SetBounds($wa.Left, $ny, $tabW, $desiredH)
             }
             "top" {
-                $tabTopW = 54
-                $tabTopH = 18
+                $tabTopW = [int][math]::Round(54 * $dpi)
+                $tabTopH = [int][math]::Round(18 * $dpi)
                 $nx = [math]::Max($wa.Left + 6, [math]::Min($wa.Right - $tabTopW - 6, $form.Left))
                 $form.SetBounds($nx, $wa.Top, $tabTopW, $tabTopH)
             }
@@ -377,6 +456,7 @@ function Render-DockTab() {
     $w = $form.Width
     $h = $form.Height
     if ($w -le 0 -or $h -le 0) { return }
+    $dpi = $script:dpiScale
 
     $bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -385,9 +465,11 @@ function Render-DockTab() {
     $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
+    $fontArrow = New-Object System.Drawing.Font("Segoe UI Symbol", (8.0 * $dpi), [System.Drawing.FontStyle]::Bold)
+
     $tabPath = New-Object System.Drawing.Drawing2D.GraphicsPath
     if ($script:dockEdge -eq "right") {
-        $r = [float][math]::Min(11.0, ($w - 2))
+        $r = [float][math]::Min(11.0 * $dpi, ($w - 2))
         $tabPath.AddArc(1.0, 1.0, ($r * 2), ($r * 2), 180.0, 90.0)
         $tabPath.AddLine(($r + 1.0), 1.0, [float]($w), 1.0)
         $tabPath.AddLine([float]($w), 1.0, [float]($w), [float]($h - 1.0))
@@ -395,14 +477,14 @@ function Render-DockTab() {
         $tabPath.AddArc(1.0, [float]($h - $r * 2 - 1.0), ($r * 2), ($r * 2), 90.0, 90.0)
         $tabPath.CloseFigure()
     } elseif ($script:dockEdge -eq "left") {
-        $r = [float][math]::Min(11.0, ($w - 2))
+        $r = [float][math]::Min(11.0 * $dpi, ($w - 2))
         $tabPath.AddLine(0.0, 1.0, [float]($w - $r - 1.0), 1.0)
         $tabPath.AddArc([float]($w - $r * 2 - 1.0), 1.0, ($r * 2), ($r * 2), 270.0, 90.0)
         $tabPath.AddArc([float]($w - $r * 2 - 1.0), [float]($h - $r * 2 - 1.0), ($r * 2), ($r * 2), 0.0, 90.0)
         $tabPath.AddLine([float]($w - $r - 1.0), [float]($h - 1.0), 0.0, [float]($h - 1.0))
         $tabPath.CloseFigure()
     } else {
-        $r = [float][math]::Min(9.0, ($h - 2))
+        $r = [float][math]::Min(9.0 * $dpi, ($h - 2))
         $tabPath.AddLine(1.0, 0.0, [float]($w - 1.0), 0.0)
         $tabPath.AddArc([float]($w - $r * 2 - 1.0), [float]($h - $r * 2 - 1.0), ($r * 2), ($r * 2), 0.0, 90.0)
         $tabPath.AddArc(1.0, [float]($h - $r * 2 - 1.0), ($r * 2), ($r * 2), 90.0, 90.0)
@@ -429,7 +511,7 @@ function Render-DockTab() {
     } else {
         [System.Drawing.Color]::FromArgb(140, 71, 85, 105)
     }
-    $rimPen = New-Object System.Drawing.Pen $rimColor, 1.2
+    $rimPen = New-Object System.Drawing.Pen $rimColor, (1.2 * $dpi)
     $g.DrawPath($rimPen, $tabPath)
     $rimPen.Dispose()
     $tabPath.Dispose()
@@ -440,40 +522,43 @@ function Render-DockTab() {
     if ($glowAlpha -gt 0.01) {
         $aHalo = [int][math]::Min(255, 90 * $glowAlpha)
         $hBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb($aHalo, $dotColor.R, $dotColor.G, $dotColor.B))
+        $haloSz = 12.0 * $dpi
         if ($script:dockEdge -eq "right") {
-            $g.FillEllipse($hBrush, 4.0, [float]($h / 2.0 - 9.0), 12.0, 12.0)
+            $g.FillEllipse($hBrush, (4.0 * $dpi), [float]($h / 2.0 - 9.0 * $dpi), $haloSz, $haloSz)
         } elseif ($script:dockEdge -eq "left") {
-            $g.FillEllipse($hBrush, [float]($w - 16.0), [float]($h / 2.0 - 9.0), 12.0, 12.0)
+            $g.FillEllipse($hBrush, [float]($w - 16.0 * $dpi), [float]($h / 2.0 - 9.0 * $dpi), $haloSz, $haloSz)
         } else {
-            $g.FillEllipse($hBrush, [float]($w / 2.0 - 14.0), 3.0, 12.0, 12.0)
+            $g.FillEllipse($hBrush, [float]($w / 2.0 - 14.0 * $dpi), (3.0 * $dpi), $haloSz, $haloSz)
         }
         $hBrush.Dispose()
     }
 
     $dotBrush = New-Object System.Drawing.SolidBrush $dotColor
+    $dotSz = 6.0 * $dpi
     if ($script:dockEdge -eq "right") {
-        $g.FillEllipse($dotBrush, 7.0, [float]($h / 2.0 - 6.0), 6.0, 6.0)
+        $g.FillEllipse($dotBrush, (7.0 * $dpi), [float]($h / 2.0 - 6.0 * $dpi), $dotSz, $dotSz)
     } elseif ($script:dockEdge -eq "left") {
-        $g.FillEllipse($dotBrush, [float]($w - 13.0), [float]($h / 2.0 - 6.0), 6.0, 6.0)
+        $g.FillEllipse($dotBrush, [float]($w - 13.0 * $dpi), [float]($h / 2.0 - 6.0 * $dpi), $dotSz, $dotSz)
     } else {
-        $g.FillEllipse($dotBrush, [float]($w / 2.0 - 11.0), 6.0, 6.0)
+        $g.FillEllipse($dotBrush, [float]($w / 2.0 - 11.0 * $dpi), (6.0 * $dpi), $dotSz, $dotSz)
     }
     $dotBrush.Dispose()
 
-    # Draw small directional indicator arrow (e.g. ‹ to expand leftward)
+    # Draw small directional indicator arrow
     $arrBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(210, 148, 163, 184))
     $sfArr = New-Object System.Drawing.StringFormat
     $sfArr.Alignment = [System.Drawing.StringAlignment]::Center
     $sfArr.LineAlignment = [System.Drawing.StringAlignment]::Center
     if ($script:dockEdge -eq "right") {
-        $g.DrawString([char]0x2039, $fontArrow, $arrBrush, (New-Object System.Drawing.RectangleF(1.0, [float]($h / 2.0 + 1.0), 18.0, 14.0)), $sfArr)
+        $g.DrawString([char]0x2039, $fontArrow, $arrBrush, (New-Object System.Drawing.RectangleF((1.0 * $dpi), [float]($h / 2.0 + 1.0), (18.0 * $dpi), (14.0 * $dpi))), $sfArr)
     } elseif ($script:dockEdge -eq "left") {
-        $g.DrawString([char]0x203A, $fontArrow, $arrBrush, (New-Object System.Drawing.RectangleF([float]($w - 19.0), [float]($h / 2.0 + 1.0), 18.0, 14.0)), $sfArr)
+        $g.DrawString([char]0x203A, $fontArrow, $arrBrush, (New-Object System.Drawing.RectangleF([float]($w - 19.0 * $dpi), [float]($h / 2.0 + 1.0), (18.0 * $dpi), (14.0 * $dpi))), $sfArr)
     } else {
-        $g.DrawString([char]0x02C7, $fontArrow, $arrBrush, (New-Object System.Drawing.RectangleF([float]($w / 2.0 + 2.0), 1.0, 16.0, 16.0)), $sfArr)
+        $g.DrawString([char]0x02C7, $fontArrow, $arrBrush, (New-Object System.Drawing.RectangleF([float]($w / 2.0 + 2.0 * $dpi), (1.0 * $dpi), (16.0 * $dpi), (16.0 * $dpi))), $sfArr)
     }
     $arrBrush.Dispose()
     $sfArr.Dispose()
+    $fontArrow.Dispose()
 
     $form.SetBitmap($bmp, 248)
     $g.Dispose()
@@ -485,6 +570,7 @@ function Render-Capsule() {
     $w = $form.Width
     $h = $form.Height
     if ($w -le 0 -or $h -le 0) { return }
+    $dpi = $script:dpiScale
 
     $bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -493,7 +579,11 @@ function Render-Capsule() {
     $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
-    # Smooth anti-aliased pill path inset by 1px for crisp edges with zero white fringe
+    $fontStatus = New-Object System.Drawing.Font("Segoe UI Semibold", (9.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontTask   = New-Object System.Drawing.Font("Segoe UI Semibold", (8.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontArrow  = New-Object System.Drawing.Font("Segoe UI Symbol", (8.0 * $dpi), [System.Drawing.FontStyle]::Bold)
+
+    # Smooth anti-aliased pill path inset by 1px
     $pillPath = New-Object System.Drawing.Drawing2D.GraphicsPath
     $d = [float]($h - 2)
     $pillPath.AddArc(1.0, 1.0, $d, $d, 180.0, 90.0)
@@ -526,13 +616,13 @@ function Render-Capsule() {
     if ($null -ne $leftTintCol) {
         $g.SetClip($pillPath)
         $tintBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
-            (New-Object System.Drawing.Rectangle(0, 0, 100, $h)),
+            (New-Object System.Drawing.Rectangle(0, 0, [int](100 * $dpi), $h)),
             [System.Drawing.Color]::FromArgb(46, $leftTintCol.R, $leftTintCol.G, $leftTintCol.B),
             [System.Drawing.Color]::FromArgb(0, $leftTintCol.R, $leftTintCol.G, $leftTintCol.B),
             0.0
         )
         $tintBrush.WrapMode = [System.Drawing.Drawing2D.WrapMode]::TileFlipXY
-        $g.FillRectangle($tintBrush, 0, 0, 100, $h)
+        $g.FillRectangle($tintBrush, 0, 0, [int](100 * $dpi), $h)
         $tintBrush.Dispose()
         $g.ResetClip()
     }
@@ -545,14 +635,16 @@ function Render-Capsule() {
     } else {
         [System.Drawing.Color]::FromArgb(140, 71, 85, 105)
     }
-    $rimPen = New-Object System.Drawing.Pen $rimColor, 1.0
+    $rimPen = New-Object System.Drawing.Pen $rimColor, (1.0 * $dpi)
     $g.DrawPath($rimPen, $pillPath)
     $rimPen.Dispose()
     $pillPath.Dispose()
 
     # Draw custom Antigravity Orbital-Spark logo on the left
     $glow = if ($script:statusState -eq "running" -or $script:statusState -eq "action_needed") { 0.55 + 0.45 * [math]::Sin($script:pulsePhase) } else { 0.0 }
-    Draw-AntigravityLogo $g 20.0 ($h / 2.0) 22.0 $script:accentColor $glow $script:quotaRingColor
+    $logoX = 20.0 * $dpi
+    $logoSz = 22.0 * $dpi
+    Draw-AntigravityLogo $g $logoX ($h / 2.0) $logoSz $script:accentColor $glow $script:quotaRingColor
 
     # Draw crisp status text
     $textColor = if ($script:statusState -eq "action_needed") {
@@ -569,15 +661,19 @@ function Render-Capsule() {
     $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
     $sf.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap -bor [System.Drawing.StringFormatFlags]::NoClip
     $sf.Trimming = [System.Drawing.StringTrimming]::None
+
     [string[]]$lines = @($script:statusLines)
     if ($lines.Count -eq 0) { [string[]]$lines = @([string]$script:statusText) }
+    $textLeft = 38.0 * $dpi
+    $textWidth = $w - (48.0 * $dpi)
+
     if ($lines.Count -ge 2) {
-        $topRect = New-Object System.Drawing.RectangleF(37, 5, ($w - 48), 19)
-        $botRect = New-Object System.Drawing.RectangleF(37, 24, ($w - 48), 19)
+        $topRect = New-Object System.Drawing.RectangleF($textLeft, (5.0 * $dpi), $textWidth, (19.0 * $dpi))
+        $botRect = New-Object System.Drawing.RectangleF($textLeft, (24.0 * $dpi), $textWidth, (19.0 * $dpi))
         $g.DrawString($lines[0], $fontTask, $textBrush, $topRect, $sf)
         $g.DrawString($lines[1], $fontTask, $textBrush, $botRect, $sf)
     } else {
-        $textRect = New-Object System.Drawing.RectangleF(37, 0, ($w - 48), $h)
+        $textRect = New-Object System.Drawing.RectangleF($textLeft, 0.0, $textWidth, [float]$h)
         $g.DrawString($lines[0], $fontStatus, $textBrush, $textRect, $sf)
     }
     $textBrush.Dispose()
@@ -589,16 +685,20 @@ function Render-Capsule() {
         $sfR = New-Object System.Drawing.StringFormat
         $sfR.Alignment = [System.Drawing.StringAlignment]::Center
         $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
-        $g.DrawString([char]0x203A, $fontArrow, $arrB, (New-Object System.Drawing.RectangleF(($w - 18.0), 0.0, 14.0, $h)), $sfR)
+        $g.DrawString([char]0x203A, $fontArrow, $arrB, (New-Object System.Drawing.RectangleF(($w - 18.0 * $dpi), 0.0, (14.0 * $dpi), [float]$h)), $sfR)
         $arrB.Dispose(); $sfR.Dispose()
     } elseif ($script:dockEdge -eq "left") {
         $arrB = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(140, 148, 163, 184))
         $sfL = New-Object System.Drawing.StringFormat
         $sfL.Alignment = [System.Drawing.StringAlignment]::Center
         $sfL.LineAlignment = [System.Drawing.StringAlignment]::Center
-        $g.DrawString([char]0x2039, $fontArrow, $arrB, (New-Object System.Drawing.RectangleF(4.0, 0.0, 14.0, $h)), $sfL)
+        $g.DrawString([char]0x2039, $fontArrow, $arrB, (New-Object System.Drawing.RectangleF((4.0 * $dpi), 0.0, (14.0 * $dpi), [float]$h)), $sfL)
         $arrB.Dispose(); $sfL.Dispose()
     }
+
+    $fontStatus.Dispose()
+    $fontTask.Dispose()
+    $fontArrow.Dispose()
 
     $form.SetBitmap($bmp, 248)
     $g.Dispose()
@@ -613,7 +713,237 @@ function Render-FloatingBar() {
     }
 }
 
-# Mouse interactions: click to toggle expand/collapse when docked, drag to move / dock to edge
+# Render Sleek Mini Flyout Card (Strictly NO monetary / currency values)
+function Render-Flyout() {
+    if (-not $flyout.IsHandleCreated) { return }
+    $w = $flyout.Width
+    $h = $flyout.Height
+    if ($w -le 0 -or $h -le 0) { return }
+    $dpi = $script:dpiScale
+
+    $bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.Clear([System.Drawing.Color]::Transparent)
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+
+    $r = 12.0 * $dpi
+    $cardPath = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $cardPath.AddArc(1.0, 1.0, ($r * 2), ($r * 2), 180.0, 90.0)
+    $cardPath.AddArc([float]($w - $r * 2 - 1.0), 1.0, ($r * 2), ($r * 2), 270.0, 90.0)
+    $cardPath.AddArc([float]($w - $r * 2 - 1.0), [float]($h - $r * 2 - 1.0), ($r * 2), ($r * 2), 0.0, 90.0)
+    $cardPath.AddArc(1.0, [float]($h - $r * 2 - 1.0), ($r * 2), ($r * 2), 90.0, 90.0)
+    $cardPath.CloseFigure()
+
+    # Dark gradient background
+    $bgBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush(
+        (New-Object System.Drawing.Rectangle(0, 0, $w, $h)),
+        [System.Drawing.Color]::FromArgb(250, 24, 28, 40),
+        [System.Drawing.Color]::FromArgb(252, 14, 16, 24),
+        90.0
+    )
+    $g.FillPath($bgBrush, $cardPath)
+    $bgBrush.Dispose()
+
+    # Card border
+    $borderPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(180, 51, 65, 85)), (1.2 * $dpi)
+    $g.DrawPath($borderPen, $cardPath)
+    $borderPen.Dispose()
+    $cardPath.Dispose()
+
+    # Top specular highlight
+    $hlPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(40, 255, 255, 255)), (1.0 * $dpi)
+    $g.DrawLine($hlPen, [float]($r + 4.0 * $dpi), 2.0, [float]($w - $r - 4.0 * $dpi), 2.0)
+    $hlPen.Dispose()
+
+    # Fonts
+    $fontHeader = New-Object System.Drawing.Font("Segoe UI", (9.5 * $dpi), [System.Drawing.FontStyle]::Bold)
+    $fontBadge  = New-Object System.Drawing.Font("Segoe UI", (7.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontLabel  = New-Object System.Drawing.Font("Segoe UI", (7.0 * $dpi), [System.Drawing.FontStyle]::Bold)
+    $fontVal    = New-Object System.Drawing.Font("Segoe UI", (9.0 * $dpi), [System.Drawing.FontStyle]::Bold)
+    $fontFocus  = New-Object System.Drawing.Font("Segoe UI", (8.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+
+    $data = $script:latestStatusData
+
+    # 1. Header: Dot + Status / Phase text
+    $dotBrush = New-Object System.Drawing.SolidBrush $script:accentColor
+    $dotR = 4.0 * $dpi
+    $g.FillEllipse($dotBrush, (14.0 * $dpi), (17.0 * $dpi), ($dotR * 2), ($dotR * 2))
+    $dotBrush.Dispose()
+
+    $headerText = if ($script:statusLines.Count -gt 0) { $script:statusLines[0] } else { $script:statusText }
+    $headBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 241, 245, 249))
+    $g.DrawString($headerText, $fontHeader, $headBrush, (26.0 * $dpi), (10.0 * $dpi))
+    $headBrush.Dispose()
+
+    # Model Badge (Right aligned)
+    $modelText = if ($data -and $data.model) { [string]$data.model } else { "Antigravity" }
+    if ($modelText.Length -gt 24) { $modelText = $modelText.Substring(0, 22) + ".." }
+    $sfR = New-Object System.Drawing.StringFormat
+    $sfR.Alignment = [System.Drawing.StringAlignment]::Far
+    $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $modelBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(210, 148, 163, 184))
+    $modelRect = New-Object System.Drawing.RectangleF((140.0 * $dpi), (10.0 * $dpi), ($w - 154.0 * $dpi), (20.0 * $dpi))
+    $g.DrawString($modelText, $fontBadge, $modelBrush, $modelRect, $sfR)
+    $modelBrush.Dispose(); $sfR.Dispose()
+
+    # Horizontal Divider 1
+    $divPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(80, 51, 65, 85)), (1.0 * $dpi)
+    $g.DrawLine($divPen, (12.0 * $dpi), (36.0 * $dpi), ($w - 12.0 * $dpi), (36.0 * $dpi))
+
+    # 2. Focus / Task Row
+    $lblBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(200, 100, 116, 139))
+    $g.DrawString("FOCUS", $fontLabel, $lblBrush, (14.0 * $dpi), (41.0 * $dpi))
+
+    $focusText = "Idle"
+    if ($data) {
+        if ($data.focus) { $focusText = [string]$data.focus }
+        elseif ($data.taskTitle) { $focusText = [string]$data.taskTitle }
+        elseif ($data.runningTasks -and $data.runningTasks.Count -gt 0 -and $data.runningTasks[0].focus) {
+            $focusText = [string]$data.runningTasks[0].focus
+        } elseif ($data.project -and $data.project.name) {
+            $focusText = [string]$data.project.name
+        }
+    }
+    $focusBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 226, 232, 240))
+    $sfEllipsis = New-Object System.Drawing.StringFormat
+    $sfEllipsis.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter
+    $sfEllipsis.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
+    $focusRect = New-Object System.Drawing.RectangleF((14.0 * $dpi), (54.0 * $dpi), ($w - 28.0 * $dpi), (18.0 * $dpi))
+    $g.DrawString($focusText, $fontFocus, $focusBrush, $focusRect, $sfEllipsis)
+    $focusBrush.Dispose(); $sfEllipsis.Dispose()
+
+    # Horizontal Divider 2
+    $g.DrawLine($divPen, (12.0 * $dpi), (78.0 * $dpi), ($w - 12.0 * $dpi), (78.0 * $dpi))
+    $divPen.Dispose()
+
+    # 3. Metrics Grid (4 columns, strictly NO monetary values)
+    $colW = ($w - 28.0 * $dpi) / 4.0
+    $colY_lbl = 84.0 * $dpi
+    $colY_val = 98.0 * $dpi
+
+    # Col 1: 5H QUOTA
+    $g.DrawString("5H QUOTA", $fontLabel, $lblBrush, (14.0 * $dpi), $colY_lbl)
+    $qText = "--%"
+    $qBrushColor = [System.Drawing.Color]::FromArgb(255, 148, 163, 184)
+    if ($data -and $null -ne $data.quota5hPercent) {
+        $qp = [int]$data.quota5hPercent
+        $qText = "${qp}%"
+        if ($qp -ge 70) {
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 52, 211, 153) # Green
+        } elseif ($qp -ge 50) {
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 250, 204, 21) # Yellow
+        } elseif ($qp -ge 20) {
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 251, 146, 60) # Orange
+        } else {
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 239, 68, 68)  # Red
+        }
+    }
+    $qBrush = New-Object System.Drawing.SolidBrush $qBrushColor
+    $g.DrawString($qText, $fontVal, $qBrush, (14.0 * $dpi), $colY_val)
+    $qBrush.Dispose()
+
+    # Col 2: CACHE HIT
+    $x2 = (14.0 * $dpi) + $colW
+    $g.DrawString("CACHE HIT", $fontLabel, $lblBrush, $x2, $colY_lbl)
+    $hitText = "--%"
+    if ($data -and $null -ne $data.cacheHitRate) {
+        $hitRate = [double]$data.cacheHitRate
+        $hitText = "{0:0.#}%" -f ($hitRate * 100.0)
+    }
+    $valBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 226, 232, 240))
+    $g.DrawString($hitText, $fontVal, $valBrush, $x2, $colY_val)
+
+    # Col 3: CONTEXT
+    $x3 = (14.0 * $dpi) + ($colW * 2.0)
+    $g.DrawString("CONTEXT", $fontLabel, $lblBrush, $x3, $colY_lbl)
+    $ctxText = "--%"
+    if ($data -and $null -ne $data.contextPercent) {
+        $ctxVal = [int]$data.contextPercent
+        $ctxText = "${ctxVal}%"
+    }
+    $g.DrawString($ctxText, $fontVal, $valBrush, $x3, $colY_val)
+
+    # Col 4: AGENTS
+    $x4 = (14.0 * $dpi) + ($colW * 3.0)
+    $g.DrawString("AGENTS", $fontLabel, $lblBrush, $x4, $colY_lbl)
+    $agCount = 0
+    if ($data) {
+        if ($null -ne $data.agentCount) { $agCount = [int]$data.agentCount }
+        elseif ($null -ne $data.runningCount) { $agCount = [int]$data.runningCount }
+    }
+    $agText = if ($agCount -gt 0) { "$agCount Active" } else { "Idle" }
+    $agBrushColor = if ($agCount -gt 0) { [System.Drawing.Color]::FromArgb(255, 52, 211, 153) } else { [System.Drawing.Color]::FromArgb(255, 148, 163, 184) }
+    $agBrush = New-Object System.Drawing.SolidBrush $agBrushColor
+    $g.DrawString($agText, $fontVal, $agBrush, $x4, $colY_val)
+    $agBrush.Dispose()
+
+    $valBrush.Dispose()
+    $lblBrush.Dispose()
+    $fontHeader.Dispose()
+    $fontBadge.Dispose()
+    $fontLabel.Dispose()
+    $fontVal.Dispose()
+    $fontFocus.Dispose()
+
+    $flyout.SetBitmap($bmp, 252)
+    $g.Dispose()
+    $bmp.Dispose()
+}
+
+function Position-Flyout() {
+    $dpi = Get-CurrentDpiScale $form.Handle
+    $script:dpiScale = $dpi
+    $fw = [int][math]::Round(284 * $dpi)
+    $fh = [int][math]::Round(146 * $dpi)
+    $flyout.Size = New-Object System.Drawing.Size($fw, $fh)
+
+    $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea
+    # Center horizontally with capsule
+    $fx = [int]($form.Left + ($form.Width / 2) - ($fw / 2))
+    # Place above capsule if room, else below
+    $spaceAbove = $form.Top - $wa.Top
+    $fy = if ($spaceAbove -gt ($fh + 12)) {
+        $form.Top - $fh - [int][math]::Round(6 * $dpi)
+    } else {
+        $form.Bottom + [int][math]::Round(6 * $dpi)
+    }
+
+    # Clamp inside screen working area
+    $fx = [math]::Max($wa.Left + 8, [math]::Min($wa.Right - $fw - 8, $fx))
+    $fy = [math]::Max($wa.Top + 8, [math]::Min($wa.Bottom - $fh - 8, $fy))
+
+    $flyout.SetBounds($fx, $fy, $fw, $fh)
+}
+
+function Show-Flyout() {
+    if (-not $flyout.IsHandleCreated) {
+        $flyout.CreateControl()
+    }
+    Position-Flyout
+    Render-Flyout
+    $script:flyoutVisible = $true
+    [AgPulseWin32]::ShowWindow($flyout.Handle, 4) | Out-Null # SW_SHOWNOACTIVATE
+    [AgPulseWin32]::SetWindowPos($flyout.Handle, [IntPtr](-1), 0, 0, 0, 0, 0x0053) | Out-Null # HWND_TOPMOST | SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW
+}
+
+function Hide-Flyout() {
+    if ($script:flyoutVisible) {
+        $script:flyoutVisible = $false
+        $flyout.Hide()
+    }
+}
+
+function Toggle-Flyout() {
+    if ($script:flyoutVisible) {
+        Hide-Flyout
+    } else {
+        Show-Flyout
+    }
+}
+
+# Mouse interactions: click to toggle flyout / expand edge tab, drag to move / dock to edge
 $script:isMouseDown = $false
 $script:hasDragged  = $false
 $script:mouseDownPos = New-Object System.Drawing.Point(0, 0)
@@ -627,6 +957,7 @@ $form.Add_MouseDown({
         $script:mouseDownPos = [System.Windows.Forms.Cursor]::Position
         $script:dragStartForm = $form.Location
     } elseif ($e.Button -eq [System.Windows.Forms.MouseButtons]::Right) {
+        Hide-Flyout
         $menu.Show([System.Windows.Forms.Cursor]::Position)
     }
 })
@@ -639,8 +970,9 @@ $form.Add_MouseMove({
         $dy = [math]::Abs($cur.Y - $script:mouseDownPos.Y)
         if ($dx -gt 5 -or $dy -gt 5) {
             $script:hasDragged = $true
+            Hide-Flyout
             if ($script:isDocked) {
-                # Expand dynamically during dragging so user can see full pill
+                # Expand dynamically during dragging
                 $script:isDocked = $false
                 Update-CapsuleWidth
             }
@@ -663,8 +995,9 @@ $form.Add_MouseUp({
         $script:isMouseDown = $false
         if ($script:hasDragged) {
             $script:hasDragged = $false
+            Hide-Flyout
             $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea
-            $edgeThreshold = 32
+            $edgeThreshold = [int][math]::Round(32 * $script:dpiScale)
 
             $nearRight = ($form.Right -ge ($wa.Right - $edgeThreshold))
             $nearLeft  = ($form.Left -le ($wa.Left + $edgeThreshold))
@@ -691,12 +1024,16 @@ $form.Add_MouseUp({
             Save-Config
             Update-CapsuleWidth
         } else {
-            # Pure click: toggle expand / collapse when docked
-            if ($script:dockEdge -ne "none") {
-                $script:isDocked = -not $script:isDocked
-                $cfg.IsDocked = $script:isDocked
+            # Pure click
+            if ($script:dockEdge -ne "none" -and $script:isDocked) {
+                # Collapsed at edge: clicking expands it!
+                $script:isDocked = $false
+                $cfg.IsDocked = $false
                 Save-Config
                 Update-CapsuleWidth
+            } else {
+                # Expanded / free-floating: single click toggles the mini flyout card!
+                Toggle-Flyout
             }
         }
     }
@@ -712,11 +1049,12 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 
 $miToggle = $menu.Items.Add("Show / Hide Floating Bar")
 $miToggle.Add_Click({
-    if ($form.Visible) { $form.Hide() } else { $form.Show(); $form.BringToFront() }
+    if ($form.Visible) { Hide-Flyout; $form.Hide() } else { $form.Show(); $form.BringToFront() }
 })
 
 $miDock = $menu.Items.Add("Dock to Edge / Collapse")
 $miDock.Add_Click({
+    Hide-Flyout
     $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea
     if ($form.Left -gt ($wa.Left + $wa.Width / 2)) {
         $script:dockEdge = "right"
@@ -743,16 +1081,20 @@ $menu.Items.Add($miTop) | Out-Null
 $menu.Items.Add("-") | Out-Null
 
 function Exit-FloatingBar() {
+    Hide-Flyout
     if ($timer) { $timer.Stop() }
     if ($pulseTimer) { $pulseTimer.Stop() }
     if ($tray) {
         $tray.Visible = $false
         $tray.Dispose()
     }
-    if ($script:singleMutex) {
+    if ($script:hasMutex -and $script:singleMutex) {
         try { $script:singleMutex.ReleaseMutex() } catch {}
+    }
+    if ($script:singleMutex) {
         try { $script:singleMutex.Dispose() } catch {}
     }
+    if ($flyout) { $flyout.Close() }
     $form.Close()
 }
 
@@ -765,10 +1107,11 @@ $tray.Add_MouseClick({
     if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) {
         if ($form.Visible) {
             if ($script:isDocked) {
-                # Click tray icon can also un-collapse it
+                # Click tray icon can un-collapse it
                 $script:isDocked = $false
                 Update-CapsuleWidth
             } else {
+                Hide-Flyout
                 $form.Hide()
             }
         } else {
@@ -791,13 +1134,12 @@ $pulseTimer.Add_Tick({
 $pulseTimer.Start()
 
 # Live status polling timer (1s)
-$script:wasRunning = $false
 $script:sidecarMissingCount = 0
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 1000
 $timer.Add_Tick({
     try {
-        # Follow Antigravity lifecycle: exit automatically when Antigravity closes or plugin sidecar stops
+        # Follow Antigravity lifecycle
         $agProcs = Get-Process -Name "Antigravity" -ErrorAction SilentlyContinue
         if (-not $agProcs) {
             Exit-FloatingBar
@@ -827,11 +1169,14 @@ $timer.Add_Tick({
             [string[]]$script:statusLines = @("Waiting...")
             $script:accentColor = $ColorOffline
             $tray.Icon = $IconOffline
+            $script:latestStatusData = $null
             Update-CapsuleWidth
+            if ($script:flyoutVisible) { Render-Flyout }
             return
         }
         $raw = Get-Content $StatusFile -Raw -Encoding UTF8
         $data = $raw | ConvertFrom-Json
+        $script:latestStatusData = $data
         $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
         $ageMs = $nowMs - [long]$data.updatedAt
         $isOffline = ($data.connection -ne 'live') -or ($ageMs -gt 30000)
@@ -841,7 +1186,7 @@ $timer.Add_Tick({
         $isRunning = (-not $isOffline) -and ($runningCount -gt 0)
         $isActionNeeded = (-not $isOffline) -and ([bool]$data.actionNeeded -or ($null -ne $data.waitingCount -and [int]$data.waitingCount -gt 0) -or ($data.status -eq 'waiting'))
 
-        # 5-hour quota ring color around logo (>=70% green, <70% yellow, <50% orange, <20% red)
+        # 5-hour quota ring color around logo
         $script:quotaRingColor = $null
         $script:quotaWarning   = $false
         if ($null -ne $data.quota5hPercent) {
@@ -859,6 +1204,10 @@ $timer.Add_Tick({
                 $script:quotaRingColor = [System.Drawing.Color]::FromArgb(255, 52, 211, 153)  # Green
             }
         }
+
+        # Fine-grained phase & tool recognition
+        $phase = if ($null -ne $data.phase) { [string]$data.phase } else { "" }
+        $tool  = if ($null -ne $data.tool)  { [string]$data.tool }  else { "" }
 
         if ($isOffline) {
             $script:statusState = "offline"
@@ -881,8 +1230,7 @@ $timer.Add_Tick({
                 if ($null -ne $data.runningStartedAt -and [long]$data.runningStartedAt -gt 0) {
                     $elapsedSec = [math]::Max(0, [math]::Floor(($nowMs - [long]$data.runningStartedAt) / 1000.0))
                 }
-                $el = Format-Elapsed $elapsedSec
-                if (-not $el) { $el = "0s" }
+                $el = Format-Elapsed $elapsedSec; if (-not $el) { $el = "0s" }
                 [string[]]$script:statusLines = @("Action Needed", "Running $el")
                 $statusLabel = "Action Needed (Running $el)"
             } else {
@@ -916,12 +1264,22 @@ $timer.Add_Tick({
                 if ($null -ne $data.runningStartedAt -and [long]$data.runningStartedAt -gt 0) {
                     $elapsedSec = [math]::Max(0, [math]::Floor(($nowMs - [long]$data.runningStartedAt) / 1000.0))
                 }
-                $el = Format-Elapsed $elapsedSec
-                if (-not $el) { $el = "0s" }
-                if ($runningCount -gt 1) {
-                    $statusLabel = "$runningCount Running $el"
+                $el = Format-Elapsed $elapsedSec; if (-not $el) { $el = "0s" }
+
+                # Granular phase indication in capsule
+                if ($phase -eq "thinking") {
+                    $statusLabel = "Thinking $el"
+                } elseif ($phase -eq "tool" -and $tool) {
+                    $shortTool = if ($tool.Length -gt 14) { $tool.Substring(0, 12) + ".." } else { $tool }
+                    $statusLabel = "$shortTool $el"
+                } elseif ($phase -eq "waiting") {
+                    $statusLabel = "Waiting $el"
                 } else {
-                    $statusLabel = "Running $el"
+                    if ($runningCount -gt 1) {
+                        $statusLabel = "$runningCount Running $el"
+                    } else {
+                        $statusLabel = "Running $el"
+                    }
                 }
                 [string[]]$script:statusLines = @($statusLabel)
             }
@@ -935,6 +1293,10 @@ $timer.Add_Tick({
 
         $script:statusText = $statusLabel
         Update-CapsuleWidth
+
+        if ($script:flyoutVisible) {
+            Render-Flyout
+        }
 
         $tip = "Antigravity: $statusLabel"
         if ($data.project -and $data.project.name) { $tip += " | $($data.project.name)" }

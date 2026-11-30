@@ -1,5 +1,16 @@
 # Changelog
 
+## [v1.3.1] - 2026-11-30
+
+### 💄 Typography & Layout Polish / 排版精致化与指标聚焦
+- **Refine Mini Flyout Card (迷你状态卡片精致化重构)** (`windows/floating-bar.ps1`):
+  - **Smaller & Sleeker Typography (缩小字体尺寸)**：胶囊与卡片字体全面精细化下调（标题从 9.5pt 下调至 8.5pt，Focus 文本下调至 7.5pt，标签下调至 6.5pt），字迹排版更加小巧紧凑、秀气清晰。
+  - **Ultra-Compact Footprint (大幅缩减卡片体积)**：卡片整体尺寸由 284x146 缩减为 220x96，整体视觉轻盈不遮挡屏幕内容。
+  - **Focused on 5-Hour Quota (仅聚焦展示 5 小时配额)**：移除冗余的 Cache Hit、Context 与 Agents 统计列，底部专属呈现 5H Quota 健康度百分比与微动态胶囊进度条，一目了然。
+  - **100% Pure Non-Monetary (严格无金额数字)**：纯净技术指标展示，杜绝任何财务干扰。
+
+---
+
 ## [v1.3.0] - 2026-11-30
 
 ### ✨ New Features & Enhancements / 新特性与核心优化

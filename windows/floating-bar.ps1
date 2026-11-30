@@ -335,7 +335,7 @@ $flyout.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
 $flyout.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
 $flyout.TopMost = $true
 $flyout.ShowInTaskbar = $false
-$flyout.Size = New-Object System.Drawing.Size(220, 96)
+$flyout.Size = New-Object System.Drawing.Size(196, 82)
 
 # Clicking the flyout card itself closes it
 $flyout.Add_MouseDown({
@@ -373,8 +373,8 @@ function Update-CapsuleWidth() {
     $dpi = Get-CurrentDpiScale $form.Handle
     $script:dpiScale = $dpi
 
-    $fontStatus = New-Object System.Drawing.Font("Segoe UI Semibold", (8.5 * $dpi), [System.Drawing.FontStyle]::Regular)
-    $fontTask   = New-Object System.Drawing.Font("Segoe UI Semibold", (7.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontStatus = New-Object System.Drawing.Font("Segoe UI Semibold", (7.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontTask   = New-Object System.Drawing.Font("Segoe UI Semibold", (7.0 * $dpi), [System.Drawing.FontStyle]::Regular)
 
     [string[]]$lines = @($script:statusLines)
     if ($lines.Count -eq 0) { [string[]]$lines = @([string]$script:statusText) }
@@ -579,8 +579,8 @@ function Render-Capsule() {
     $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
-    $fontStatus = New-Object System.Drawing.Font("Segoe UI Semibold", (8.5 * $dpi), [System.Drawing.FontStyle]::Regular)
-    $fontTask   = New-Object System.Drawing.Font("Segoe UI Semibold", (7.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontStatus = New-Object System.Drawing.Font("Segoe UI Semibold", (7.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontTask   = New-Object System.Drawing.Font("Segoe UI Semibold", (7.0 * $dpi), [System.Drawing.FontStyle]::Regular)
     $fontArrow  = New-Object System.Drawing.Font("Segoe UI Symbol", (7.5 * $dpi), [System.Drawing.FontStyle]::Bold)
 
     # Smooth anti-aliased pill path inset by 1px
@@ -646,15 +646,15 @@ function Render-Capsule() {
     $logoSz = 22.0 * $dpi
     Draw-AntigravityLogo $g $logoX ($h / 2.0) $logoSz $script:accentColor $glow $script:quotaRingColor
 
-    # Draw crisp status text
+    # Draw crisp status text (high-contrast, bright, zero murky gray)
     $textColor = if ($script:statusState -eq "action_needed") {
-        [System.Drawing.Color]::FromArgb(255, 254, 240, 138)
+        [System.Drawing.Color]::FromArgb(255, 254, 240, 138) # Bright warm yellow
     } elseif ($script:statusState -eq "running") {
-        [System.Drawing.Color]::FromArgb(255, 220, 252, 231)
+        [System.Drawing.Color]::FromArgb(255, 240, 253, 244) # Crisp bright mint white
     } elseif ($script:statusState -eq "idle") {
-        [System.Drawing.Color]::FromArgb(255, 235, 241, 248)
+        [System.Drawing.Color]::FromArgb(255, 255, 255, 255) # Pure crisp white
     } else {
-        [System.Drawing.Color]::FromArgb(255, 148, 163, 184)
+        [System.Drawing.Color]::FromArgb(255, 226, 232, 240) # Bright crisp silver
     }
     $textBrush = New-Object System.Drawing.SolidBrush $textColor
     $sf = New-Object System.Drawing.StringFormat
@@ -713,7 +713,7 @@ function Render-FloatingBar() {
     }
 }
 
-# Render Sleek Mini Flyout Card (Strictly NO monetary / currency values, 5h quota only)
+# Render Sleek Mini Flyout Card (High-contrast, compact, strictly NO monetary / currency values, 5h quota only)
 function Render-Flyout() {
     if (-not $flyout.IsHandleCreated) { return }
     $w = $flyout.Width
@@ -728,7 +728,7 @@ function Render-Flyout() {
     $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
-    $r = 10.0 * $dpi
+    $r = 8.0 * $dpi
     $cardPath = New-Object System.Drawing.Drawing2D.GraphicsPath
     $cardPath.AddArc(1.0, 1.0, ($r * 2), ($r * 2), 180.0, 90.0)
     $cardPath.AddArc([float]($w - $r * 2 - 1.0), 1.0, ($r * 2), ($r * 2), 270.0, 90.0)
@@ -747,54 +747,54 @@ function Render-Flyout() {
     $bgBrush.Dispose()
 
     # Card border
-    $borderPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(180, 51, 65, 85)), (1.0 * $dpi)
+    $borderPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(200, 71, 85, 105)), (1.0 * $dpi)
     $g.DrawPath($borderPen, $cardPath)
     $borderPen.Dispose()
     $cardPath.Dispose()
 
     # Top highlight line
-    $hlPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(35, 255, 255, 255)), (1.0 * $dpi)
+    $hlPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(50, 255, 255, 255)), (1.0 * $dpi)
     $g.DrawLine($hlPen, [float]($r + 3.0 * $dpi), 1.5, [float]($w - $r - 3.0 * $dpi), 1.5)
     $hlPen.Dispose()
 
-    # Compact refined fonts (smaller as requested)
-    $fontHeader = New-Object System.Drawing.Font("Segoe UI", (8.5 * $dpi), [System.Drawing.FontStyle]::Bold)
-    $fontBadge  = New-Object System.Drawing.Font("Segoe UI", (7.0 * $dpi), [System.Drawing.FontStyle]::Regular)
+    # Small, sharp, crisp fonts (smaller & high contrast)
+    $fontHeader = New-Object System.Drawing.Font("Segoe UI", (7.5 * $dpi), [System.Drawing.FontStyle]::Bold)
+    $fontBadge  = New-Object System.Drawing.Font("Segoe UI", (6.5 * $dpi), [System.Drawing.FontStyle]::Regular)
     $fontLabel  = New-Object System.Drawing.Font("Segoe UI", (6.5 * $dpi), [System.Drawing.FontStyle]::Bold)
-    $fontVal    = New-Object System.Drawing.Font("Segoe UI", (8.5 * $dpi), [System.Drawing.FontStyle]::Bold)
-    $fontFocus  = New-Object System.Drawing.Font("Segoe UI", (7.5 * $dpi), [System.Drawing.FontStyle]::Regular)
+    $fontVal    = New-Object System.Drawing.Font("Segoe UI", (8.0 * $dpi), [System.Drawing.FontStyle]::Bold)
+    $fontFocus  = New-Object System.Drawing.Font("Segoe UI", (7.0 * $dpi), [System.Drawing.FontStyle]::Regular)
 
     $data = $script:latestStatusData
 
-    # 1. Header: Dot + Status / Phase text
+    # 1. Header: Dot + Status / Phase text (Pure White) + Model (Crisp Silver)
     $dotBrush = New-Object System.Drawing.SolidBrush $script:accentColor
-    $dotR = 3.5 * $dpi
-    $g.FillEllipse($dotBrush, (12.0 * $dpi), (11.0 * $dpi), ($dotR * 2), ($dotR * 2))
+    $dotR = 3.0 * $dpi
+    $g.FillEllipse($dotBrush, (10.0 * $dpi), (9.0 * $dpi), ($dotR * 2), ($dotR * 2))
     $dotBrush.Dispose()
 
     $headerText = if ($script:statusLines.Count -gt 0) { $script:statusLines[0] } else { $script:statusText }
-    $headBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 241, 245, 249))
-    $g.DrawString($headerText, $fontHeader, $headBrush, (22.0 * $dpi), (7.0 * $dpi))
+    $headBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 255, 255, 255)) # Pure crisp white
+    $g.DrawString($headerText, $fontHeader, $headBrush, (19.0 * $dpi), (5.0 * $dpi))
     $headBrush.Dispose()
 
-    # Model Badge (Right aligned)
+    # Model Badge (Right aligned, crisp high-contrast silver #E2E8F0)
     $modelText = if ($data -and $data.model) { [string]$data.model } else { "Antigravity" }
-    if ($modelText.Length -gt 18) { $modelText = $modelText.Substring(0, 16) + ".." }
+    if ($modelText.Length -gt 16) { $modelText = $modelText.Substring(0, 14) + ".." }
     $sfR = New-Object System.Drawing.StringFormat
     $sfR.Alignment = [System.Drawing.StringAlignment]::Far
     $sfR.LineAlignment = [System.Drawing.StringAlignment]::Center
-    $modelBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(190, 148, 163, 184))
-    $modelRect = New-Object System.Drawing.RectangleF((100.0 * $dpi), (7.0 * $dpi), ($w - 112.0 * $dpi), (16.0 * $dpi))
+    $modelBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 226, 232, 240)) # Crisp silver
+    $modelRect = New-Object System.Drawing.RectangleF((90.0 * $dpi), (5.0 * $dpi), ($w - 100.0 * $dpi), (14.0 * $dpi))
     $g.DrawString($modelText, $fontBadge, $modelBrush, $modelRect, $sfR)
     $modelBrush.Dispose(); $sfR.Dispose()
 
     # Horizontal Divider 1
-    $divPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(60, 51, 65, 85)), (1.0 * $dpi)
-    $g.DrawLine($divPen, (10.0 * $dpi), (27.0 * $dpi), ($w - 10.0 * $dpi), (27.0 * $dpi))
+    $divPen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(70, 71, 85, 105)), (1.0 * $dpi)
+    $g.DrawLine($divPen, (8.0 * $dpi), (23.0 * $dpi), ($w - 8.0 * $dpi), (23.0 * $dpi))
 
-    # 2. Focus / Task Row
-    $lblBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(180, 100, 116, 139))
-    $g.DrawString("FOCUS", $fontLabel, $lblBrush, (12.0 * $dpi), (31.0 * $dpi))
+    # 2. Focus / Task Row (High-contrast label #94A3B8, pure white text #FFFFFF)
+    $lblBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 148, 163, 184)) # Bright clear slate
+    $g.DrawString("FOCUS", $fontLabel, $lblBrush, (10.0 * $dpi), (26.0 * $dpi))
 
     $focusText = "Idle"
     if ($data) {
@@ -806,20 +806,20 @@ function Render-Flyout() {
             $focusText = [string]$data.project.name
         }
     }
-    $focusBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 226, 232, 240))
+    $focusBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 255, 255, 255)) # Pure crisp white
     $sfEllipsis = New-Object System.Drawing.StringFormat
     $sfEllipsis.Trimming = [System.Drawing.StringTrimming]::EllipsisCharacter
     $sfEllipsis.FormatFlags = [System.Drawing.StringFormatFlags]::NoWrap
-    $focusRect = New-Object System.Drawing.RectangleF((12.0 * $dpi), (43.0 * $dpi), ($w - 24.0 * $dpi), (15.0 * $dpi))
+    $focusRect = New-Object System.Drawing.RectangleF((10.0 * $dpi), (38.0 * $dpi), ($w - 20.0 * $dpi), (13.0 * $dpi))
     $g.DrawString($focusText, $fontFocus, $focusBrush, $focusRect, $sfEllipsis)
     $focusBrush.Dispose(); $sfEllipsis.Dispose()
 
     # Horizontal Divider 2
-    $g.DrawLine($divPen, (10.0 * $dpi), (62.0 * $dpi), ($w - 10.0 * $dpi), (62.0 * $dpi))
+    $g.DrawLine($divPen, (8.0 * $dpi), (54.0 * $dpi), ($w - 8.0 * $dpi), (54.0 * $dpi))
     $divPen.Dispose()
 
     # 3. 5-Hour Quota Row ONLY (Strictly NO currency, no cache hit, no context, no agents)
-    $g.DrawString("5H QUOTA", $fontLabel, $lblBrush, (12.0 * $dpi), (67.0 * $dpi))
+    $g.DrawString("5H QUOTA", $fontLabel, $lblBrush, (10.0 * $dpi), (58.0 * $dpi))
 
     $qp = 100
     $qText = "--%"
@@ -828,30 +828,30 @@ function Render-Flyout() {
         $qp = [int]$data.quota5hPercent
         $qText = "${qp}%"
         if ($qp -ge 70) {
-            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 52, 211, 153) # Green
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 52, 211, 153) # Vivid Green
         } elseif ($qp -ge 50) {
-            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 250, 204, 21) # Yellow
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 250, 204, 21) # Vivid Yellow
         } elseif ($qp -ge 20) {
-            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 251, 146, 60) # Orange
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 251, 146, 60) # Vivid Orange
         } else {
-            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 239, 68, 68)  # Red
+            $qBrushColor = [System.Drawing.Color]::FromArgb(255, 239, 68, 68)  # Vivid Red
         }
     }
 
     $sfVal = New-Object System.Drawing.StringFormat
     $sfVal.Alignment = [System.Drawing.StringAlignment]::Far
     $sfVal.LineAlignment = [System.Drawing.StringAlignment]::Center
-    $valRect = New-Object System.Drawing.RectangleF((100.0 * $dpi), (65.0 * $dpi), ($w - 112.0 * $dpi), (14.0 * $dpi))
+    $valRect = New-Object System.Drawing.RectangleF((100.0 * $dpi), (56.0 * $dpi), ($w - 110.0 * $dpi), (14.0 * $dpi))
     $qBrush = New-Object System.Drawing.SolidBrush $qBrushColor
     $g.DrawString($qText, $fontVal, $qBrush, $valRect, $sfVal)
     $sfVal.Dispose()
 
-    # Sleek mini progress bar under 5h quota
-    $barX = 12.0 * $dpi
-    $barY = 82.0 * $dpi
-    $barW = $w - (24.0 * $dpi)
-    $barH = 3.5 * $dpi
-    $barBgBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(60, 51, 65, 85))
+    # Progress bar
+    $barX = 10.0 * $dpi
+    $barY = 72.0 * $dpi
+    $barW = $w - (20.0 * $dpi)
+    $barH = 2.5 * $dpi
+    $barBgBrush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(70, 71, 85, 105))
     $g.FillRectangle($barBgBrush, $barX, $barY, $barW, $barH)
     $barBgBrush.Dispose()
 
@@ -878,8 +878,8 @@ function Render-Flyout() {
 function Position-Flyout() {
     $dpi = Get-CurrentDpiScale $form.Handle
     $script:dpiScale = $dpi
-    $fw = [int][math]::Round(220 * $dpi)
-    $fh = [int][math]::Round(96 * $dpi)
+    $fw = [int][math]::Round(196 * $dpi)
+    $fh = [int][math]::Round(82 * $dpi)
     $flyout.Size = New-Object System.Drawing.Size($fw, $fh)
 
     $wa = [System.Windows.Forms.Screen]::FromControl($form).WorkingArea

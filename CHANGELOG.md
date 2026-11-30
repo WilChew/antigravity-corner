@@ -1,5 +1,17 @@
 # Changelog
 
+## [v1.3.2] - 2026-11-30
+
+### 👁 High-Contrast & Compact Typography / 高对比度超清排版与极简视效
+- **High-Contrast Pure White & Silver (消除昏暗灰字，彻底清晰锐利)** (`windows/floating-bar.ps1`):
+  - 将原本发灰难辨的文本颜色全面升级为高对比度配色：状态与任务文本采用纯白 `#FFFFFF`，大模型名称采用超清亮银 `#E2E8F0`，标签采用清晰明朗的明亮灰蓝 `#94A3B8`（告别原本暗淡发虚的灰色）。
+  - 胶囊文字在所有状态下（Free、Running、Action Needed）均采用高亮度不透明色彩，在暗色背景下字字清晰醒目。
+- **Ultra-Compact Typography & Size (字号再度缩小，卡片更小巧灵动)** (`windows/floating-bar.ps1`):
+  - 字号全面下调至精致微缩档位（7.5pt / 7.0pt / 6.5pt），彻底消除字大臃肿感。
+  - 卡片尺寸进一步缩减至 `196 × 82`，紧凑贴合胶囊，视觉小巧高级。
+
+---
+
 ## [v1.3.1] - 2026-11-30
 
 ### 💄 Typography & Layout Polish / 排版精致化与指标聚焦

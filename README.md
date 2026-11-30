@@ -4,7 +4,7 @@
 
 **A modern, lightweight, private token tracking and usage dashboard for Google Antigravity.**
 
-[![Version](https://img.shields.io/badge/version-1.3.2-blue.svg?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.3.4-blue.svg?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square)](#)
 
@@ -29,14 +29,14 @@
 
 ---
 
-## 📸 Floating Capsule Preview & Guide
+## 📸 Floating Capsule & Micro-HUD Preview & Guide
 
 ![Windows Floating Status Capsule](assets/floating-bar-preview.png)
 
-1. **Free (`>= 70%` 5h quota)**: Shows `Free` with a healthy green ring around the custom Orbital-Spark logo.
-2. **Quota Warning Halo**: The logo halo shifts automatically as your 5-hour quota drops — **Yellow (`< 70%`)**, **Orange (`< 50%`)**, and **Red (`< 20%`)**.
-3. **Live Elapsed Timer & Multi-Task View**: Displays `Running 16s` for a single active task, and automatically expands upward into a 2-row layout (`Task 1  18s` / `Task 2  6s`) when multiple tasks run concurrently.
-4. **Taskbar-Safe & Lifecycle-Synced**: Anchors at the bottom-right corner above the taskbar, never overlaps the taskbar, and exits automatically when Antigravity closes.
+1. **Modern Micro-HUD Popover (Click Capsule to Toggle)**: Click the capsule once to pop up a sleek, dark obsidian micro-HUD showing your real-time 5-hour quota percentage, smooth rounded capsule progress bar, active AI model, and live status.
+2. **Quota Health & Dynamic Halos**: Real-time remaining 5-hour quota with automatic visual alerts — **Green (`>= 70%`)**, **Yellow (`< 70%`)**, **Orange (`< 50%`)**, and **Red (`< 20%`)**.
+3. **Live Elapsed Timer & Status**: Displays `Free`, `Running Xs`, and `Action Needed`, keeping you in sync with agent progress.
+4. **Edge Docking & Screen Clamping**: Automatically snaps to screen edges into a minimal indicator tab, never overlaps the taskbar, and exits cleanly when Antigravity closes.
 
 ---
 

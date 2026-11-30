@@ -4,7 +4,7 @@
 
 **专为 Google Antigravity 打造的现代化、轻量级 Token 监控与用量统计插件。**
 
-[![Version](https://img.shields.io/badge/version-1.3.2-blue.svg?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.3.4-blue.svg?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square)](#)
 
@@ -29,14 +29,14 @@
 
 ---
 
-## 📸 悬浮窗截图与功能解说
+## 📸 桌面悬浮胶囊与极简 HUD 预览及使用指南
 
 ![Windows 悬浮状态胶囊预览](assets/floating-bar-preview.png)
 
-1. **空闲状态（5h 额度 ≥ 70%）**：显示 `Free`，Logo 周围为健康的绿色光环。
-2. **5 小时额度预警光环**：随着 5h 剩余额度降低，Logo 周围光环与左侧微光自动变色：**&lt; 70% 黄色**、**&lt; 50% 橙色**、**&lt; 20% 红色**。
-3. **实时计时与多任务双排显示**：单任务显示 `Running 16s`；当 2 个及以上任务并行时，自动向上扩展为上下两排独立计时（`Task 1  18s` / `Task 2  6s`）。
-4. **贴合工作区与自动退出**：默认停靠桌面右下角且严格限制在任务栏上方，支持左键拖拽与右键托盘菜单；关闭 Antigravity 时悬浮窗自动退出。
+1. **现代微型 HUD 弹窗（点击胶囊一键展开）**：轻点悬浮胶囊即可呼出极简黑曜石微型 HUD，清晰呈现 5 小时配额百分比、圆角平滑发光胶囊进度条、当前运行大模型与实时状态，杜绝任何多余财务干扰。
+2. **5 小时额度健康度与光环预警**：随着 5h 剩余额度动态变化：**健康绿色（≥ 70%）**、**注意黄色（< 70%）**、**预警橙色（< 50%）** 与 **紧急红色（< 20%）**。
+3. **实时计时与状态感知**：实时显示 `Free`（空闲）、`Running Xs`（运行耗时）与 `Action Needed`（等待操作），多任务时自适应拓展。
+4. **边缘吸附停靠与生命周期同步**：拖动至屏幕边缘自动折叠为微型呼吸标签；关闭 Antigravity 时自动随之退出。
 
 ---
 

@@ -1,5 +1,30 @@
 # Changelog
 
+## [v1.3.4] - 2026-11-30
+
+### 🎨 Modern Micro-HUD Flyout Redesign / 现代微型 HUD 纯净卡片重构
+- **Full Visual Redesign (全面重构为方案 2 极简 HUD 卡片)** (`windows/floating-bar.ps1`):
+  - **No Harsh Dividers (彻底移除生硬割裂横线)**：去除把小卡片切成碎片的多余分割线，改用具有呼吸感的现代排版。
+  - **Hero 5-Hour Quota (5小时配额英雄指标)**：置于最核心醒目位置，清晰展示 `5-Hour Quota` 与动态大字号百分比（翡翠绿/金黄琥珀/亮橙/鲜红）。
+  - **Capsule Pill Progress Bar (平滑圆角胶囊进度条)**：替换原本粗糙的直线，采用上下全圆润两端收口的胶囊进度条（高度 4.5px），内嵌深色平滑轨道。
+  - **Minimalist Micro-Footer (底部极细微注)**：智能去除模型名称中多余的括号备注（如 `(Medium)`），保留纯净 `Gemini 3.8 Flash`，杜绝截断发虚；右侧配有微型发光状态指示。
+  - **Ultra-Compact Dimensions (更小更轻盈)**：微缩至 `164 × 52px`，10px 大圆角黑曜石深色微透质感，与主胶囊相得益彰。
+
+---
+
+## [v1.3.3] - 2026-11-30
+
+### 💎 Crystal Clear Ultra-Compact Flyout / 超清高对比度极简卡片
+- **Refined High-Contrast Light Colors (彻底告别昏暗灰色，字字锐利醒目)** (`windows/floating-bar.ps1`):
+  - 将 `FOCUS` 与 `5H QUOTA` 标签从低对比度暗灰全面升级为高对比度亮铂金 `#CBD5E1`，字体边缘清晰锐利，无模糊发虚。
+  - 模型标签采用亮银 `#E2E8F0`，状态标题与 Focus 任务内容保持 100% 纯白 `#FFFFFF`。
+- **Ultra-Compact Typography & Size (字号再度缩小，卡片精致迷你)** (`windows/floating-bar.ps1`):
+  - 卡片尺寸进一步微缩至 `176 × 68`（从 196 × 82 降低），更加小巧精致不挡屏幕。
+  - 字号精调：状态标题 6.8pt、标签 5.5pt、任务内容 6.2pt、配额数值 7.2pt。
+  - 胶囊状态栏字体微缩至 6.8pt，排版更为秀气。
+
+---
+
 ## [v1.3.2] - 2026-11-30
 
 ### 👁 High-Contrast & Compact Typography / 高对比度超清排版与极简视效

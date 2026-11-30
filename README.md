@@ -4,7 +4,8 @@
 
 **The Ultimate Developer Token Intelligence & Desktop Micro-HUD for Google Antigravity.**
 
-[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg?style=flat-square)](#)
+[![Release](https://img.shields.io/github/v/release/WilChew/antigravity-usage?style=flat-square&color=blue)](https://github.com/WilChew/antigravity-usage/releases)
+[![Stars](https://img.shields.io/github/stars/WilChew/antigravity-usage?style=flat-square&color=gold)](https://github.com/WilChew/antigravity-usage/stargazers)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square)](#)
 
@@ -14,9 +15,31 @@
 
 ---
 
+### ⚡ Instant One-Line Install (Windows PowerShell)
+
+Open PowerShell as your current user and run:
+
+```powershell
+irm https://raw.githubusercontent.com/WilChew/antigravity-usage/main/install.ps1 | iex
+```
+
+> *No manual git clone required. Automatically downloads the latest verified release, verifies integrity, and registers the plugin.*
+
+---
+
 ## 📸 Showcase & Preview
 
+<div align="center">
+
+| 🚀 Active Agent Execution (`Running`) | 💤 Standby & Quota Health (`Idle`) |
+| :---: | :---: |
+| <img src="assets/micro-hud-running.png" width="300" alt="Running State" /> | <img src="assets/micro-hud-idle.png" width="300" alt="Idle State" /> |
+
+<br />
+
 ![Antigravity Corner - Windows Floating Capsule & Micro-HUD](assets/floating-bar-preview.png)
+
+</div>
 
 ---
 
@@ -67,32 +90,27 @@ Most token monitors only display a single global token number. **Antigravity Cor
 
 ---
 
-## 🚀 Quick Start
+## 🚀 Installation Options
 
-### Option A: Windows PowerShell (Recommended)
+### Option 1: Remote One-Line Install (Fastest)
 ```powershell
-# Clone the repository
+irm https://raw.githubusercontent.com/WilChew/antigravity-usage/main/install.ps1 | iex
+```
+
+### Option 2: Clone & Local Setup
+```powershell
 git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
 cd antigravity-corner
-
-# Run installer
 .\install.ps1
 ```
 
-### Option B: Linux / macOS (Bash)
+### Option 3: Linux / macOS (Bash)
 ```bash
 git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
 cd antigravity-corner
 chmod +x install.sh
 ./install.sh
 ```
-
-### Option C: Python Direct Install
-```bash
-python manage.py install
-```
-
-> **Requirements**: Python 3.10+ and Google Antigravity.
 
 ---
 

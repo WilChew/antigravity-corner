@@ -6,6 +6,7 @@
 
 [![Release](https://img.shields.io/github/v/release/WilChew/antigravity-usage?style=flat-square&color=blue)](https://github.com/WilChew/antigravity-usage/releases)
 [![Stars](https://img.shields.io/github/stars/WilChew/antigravity-usage?style=flat-square&color=gold)](https://github.com/WilChew/antigravity-usage/stargazers)
+[![Visitors](https://visitor-badge.laobi.icu/badge?page_id=WilChew.antigravity-usage)](https://github.com/WilChew/antigravity-usage)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square)](#)
 

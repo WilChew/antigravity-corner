@@ -279,8 +279,10 @@ def public_release(current, deadline=None):
     if version(latest) <= version(current):
         return release
     content = html.unescape(fetch(f'https://github.com/{REPO}/releases/expanded_assets/v{latest}', 1048576, deadline=deadline).decode('utf-8'))
-    name = f'antigravity-usage-{latest}.zip'
+    name = f'antigravity-corner-{latest}.zip'
     base = f'https://github.com/{REPO}/releases/download/v{latest}/'
+    if f'/{REPO}/releases/download/v{latest}/{name}' not in content and f'{base}{name}' not in content:
+        name = f'antigravity-usage-{latest}.zip'
     for filename in (name, name + '.sha256'):
         path = f'/{REPO}/releases/download/v{latest}/{filename}'
         if f'href="{path}"' not in content and f'href="{base + filename}"' not in content:
@@ -303,11 +305,16 @@ def release_plan(release, current, host='app'):
     result = {'currentVersion': current, 'latestVersion': latest, 'host': 'app', 'hasUpdate': newer}
     if not newer:
         return result
-    name = f'antigravity-usage-{latest}.zip'
+    name = f'antigravity-corner-{latest}.zip'
     assets = release.get('assets', [])
     matched = [a for a in assets if a.get('name') == name]
     hashes = [a for a in assets if a.get('name') == name + '.sha256']
     if len(matched) != 1 or len(hashes) != 1:
+        name = f'antigravity-usage-{latest}.zip'
+        matched = [a for a in assets if a.get('name') == name]
+        hashes = [a for a in assets if a.get('name') == name + '.sha256']
+    if len(matched) != 1 or len(hashes) != 1:
+        raise ValueError('Exact App archive and checksum are required')
         raise ValueError('Exact App archive and checksum are required')
     base = f'https://github.com/{REPO}/releases/download/{tag}/'
     if matched[0].get('browser_download_url') != base + name or hashes[0].get('browser_download_url') != base + name + '.sha256':
@@ -398,7 +405,7 @@ def stage_archive(archive, stage, expected_version):
             mode = entry.external_attr >> 16
             if stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR):
                 raise ValueError('Unsupported archive entry')
-            if parts[0] not in ('antigravity-usage', 'antigrative-dashboard'):
+            if parts[0] not in ('antigravity-corner', 'antigravity-usage', 'antigrative-dashboard'):
                 raise ValueError('Unexpected archive root')
             relative = parts[1:]
             if not relative or relative[0] not in RUNTIME or entry.is_dir():
@@ -782,7 +789,9 @@ def perform(plan, target, updates, progress=None):
         raise LocationError('Update directory overlaps managed paths')
     # Reconstruct and validate the plan rather than trusting persisted URLs.
     latest = plan['latestVersion']
-    name = f'antigravity-usage-{latest}.zip'
+    name = plan.get('name') or f'antigravity-corner-{latest}.zip'
+    if name not in (f'antigravity-corner-{latest}.zip', f'antigravity-usage-{latest}.zip'):
+        name = f'antigravity-corner-{latest}.zip'
     base = f'https://github.com/{REPO}/releases/download/v{latest}/'
     if plan.get('host') != 'app' or plan.get('currentVersion') != current or plan.get('name') != name or plan.get('url') != base + name or plan.get('checksumUrl') != base + name + '.sha256' or version(latest) <= version(current):
         raise ValueError('Update plan is stale or invalid')

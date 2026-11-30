@@ -1,8 +1,8 @@
-﻿# Antigravity Usage - Custom-Painted Windows Floating Status Capsule & Vector Logo
+﻿# Antigravity Corner - Custom-Painted Windows Floating Status Capsule & Vector Logo
 # Zero external dependencies: anti-aliased .NET WinForms + GDI+ custom rendering.
 # Features: High-DPI Per-Monitor V2, Click-to-Toggle Mini Flyout Card, Edge Docking, Fine-Grained Phases.
 
-$script:singleMutex = New-Object System.Threading.Mutex($false, "Local\AntigravityUsageFloatingBar")
+$script:singleMutex = New-Object System.Threading.Mutex($false, "Local\AntigravityCornerFloatingBar")
 $script:hasMutex = $false
 try {
     $script:hasMutex = $script:singleMutex.WaitOne(0, $false)
@@ -169,7 +169,7 @@ $StatusFile  = Join-Path $env:USERPROFILE ".gemini\antigravity\sidecar_data\anti
 $SidecarFile = Join-Path $env:USERPROFILE ".gemini\antigravity\sidecar_data\antigravity-pulse\panel\data\active-sidecar.json"
 $ConfigFile  = Join-Path $env:USERPROFILE ".gemini\antigravity\sidecar_data\antigravity-pulse\panel\data\floating-bar-config.json"
 $StartupReg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-$StartupName = "AntigravityUsageFloatingBar"
+$StartupName = "AntigravityCornerFloatingBar"
 
 function Format-Elapsed($sec) {
     if ($null -eq $sec -or $sec -le 0) { return "" }
@@ -320,7 +320,7 @@ $script:expandedHeight = 36
 
 # Main Capsule Form
 $form = New-Object AgCapsuleForm
-$form.Text = "Antigravity Usage"
+$form.Text = "Antigravity Corner"
 $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
 $form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
 $form.TopMost = $cfg.TopMost
@@ -1026,7 +1026,7 @@ $form.Add_MouseUp({
 # System Tray Icon & Context Menu
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Icon = $IconOffline
-$tray.Text = "Antigravity Usage"
+$tray.Text = "Antigravity Corner"
 $tray.Visible = $true
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip

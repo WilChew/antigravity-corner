@@ -1,10 +1,10 @@
-# Antigravity Usage
+# Antigravity Corner
 
 <div align="center">
 
-**专为 Google Antigravity 打造的现代化、轻量级 Token 监控与用量统计插件。**
+**专为 Google Antigravity 打造的全能 Token 智能分析中心与 Windows 桌面微型 HUD 仪表盘。**
 
-[![Version](https://img.shields.io/badge/version-1.3.4-blue.svg?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square)](#)
 
@@ -14,77 +14,100 @@
 
 ---
 
-## ✨ 核心特性
+## 📸 效果预览
 
-- **⚡ 实时输入框胶囊**: 内嵌在输入框操作栏，实时显示当前单次对话的生成速度 (`tok/s`)、Token 缓存命中和上下文窗口占用率。
-- **📊 四栏用量分析与项目统计**：
-  - **Activity & Usage details**：日历热力图、按模型用量柱状图与明细表，以及 2×4 核心指标矩阵（今日、本周、本月、累计 + 未缓存输入、缓存读取、输出与请求/命中率）。
-  - **This project & All projects**：基于逐请求时间戳账本（`usage-v1`）精准拆分的单项目每日消耗、活跃天数记录与全部项目排行榜。
-- **💱 右上角多货币一键切换**：默认显示 **马币 (RM MYR)**，支持 **美元 ($ USD)**、**人民币 (¥ CNY)**、**欧元 (€ EUR)**、**港币 (HK$ HKD)**、**新台币 (NT$ TWD)**、**日元 (JP¥ JPY)** 和 **英镑 (£ GBP)**，选择后自动持久化记忆。
-- **🛡️ 128MB 内存预算固化**：彻底消除超长会话 8MB 内存上限导致的统计截断问题。
-- **💾 本地 SQLite 账本持久化**：即使清空或删除聊天会话历史，所有 Token 用量依然完整安全留存。
-- **📦 一键导出 JSON 数据**：顶部直观的导出按钮，支持随时备份全量用量账本。
-- **🔄 插件内检查与自动更新**：支持在插件菜单点击「检查更新」，直接从 [WilChew/antigravity-usage](https://github.com/WilChew/antigravity-usage/releases) 获取、校验并一键更新到新版本（保留所有本地账本与设置）。
-- **🪟 Windows 桌面悬浮状态胶囊**：Antigravity 最小化后依然可在桌面右下角实时查看运行状态与 5 小时额度预警，并完全跟随 Antigravity 开关自动启停。
+![Antigravity Corner - Windows Floating Capsule & Micro-HUD](assets/floating-bar-preview.png)
 
 ---
 
-## 📸 桌面悬浮胶囊与极简 HUD 预览及使用指南
+## 🌟 为什么选择 Antigravity Corner？
 
-![Windows 悬浮状态胶囊预览](assets/floating-bar-preview.png)
-
-1. **现代微型 HUD 弹窗（点击胶囊一键展开）**：轻点悬浮胶囊即可呼出极简黑曜石微型 HUD，清晰呈现 5 小时配额百分比、圆角平滑发光胶囊进度条、当前运行大模型与实时状态，杜绝任何多余财务干扰。
-2. **5 小时额度健康度与光环预警**：随着 5h 剩余额度动态变化：**健康绿色（≥ 70%）**、**注意黄色（< 70%）**、**预警橙色（< 50%）** 与 **紧急红色（< 20%）**。
-3. **实时计时与状态感知**：实时显示 `Free`（空闲）、`Running Xs`（运行耗时）与 `Action Needed`（等待操作），多任务时自适应拓展。
-4. **边缘吸附停靠与生命周期同步**：拖动至屏幕边缘自动折叠为微型呼吸标签；关闭 Antigravity 时自动随之退出。
+市面上普通的 Token 统计工具往往只显示一个全局总数字。**Antigravity Corner** 将您的 Antigravity IDE 与应用升级为全方位的开发者指挥中心：不仅能精准追踪**单个独立项目**的消耗，提供**全项目排行榜**对比，还能在 Windows 桌面上常驻一个极简小巧的**微型 HUD 悬浮胶囊**，随时掌控 5 小时配额与 Agent 思考状态，彻底杜绝超时与额度枯竭焦虑。
 
 ---
 
-## 🚀 安装指南
+## ✨ 核心独家特色
 
-### 快速安装
+### 🪟 1. Windows 桌面常驻悬浮胶囊与极简黑曜石 HUD
+- **桌面常驻无感感知**：Antigravity 最小化后，悬浮胶囊依然优雅悬浮于桌面最上层，并随 Antigravity 打开/关闭自动同步启停，完全不干扰代码编写。
+- **单击呼出现代微型 HUD**：轻点胶囊即可呼出极简黑曜石弹窗卡片，采用 10px 现代大圆角设计，清晰呈现亮铂金 `5-Hour Quota` 配额百分比、圆角平滑双半圆胶囊发光进度条、当前运行大模型与微型状态点。
+- **5 小时额度四色动态预警光环**：
+  - 🟢 **充裕状态（≥ 70%）**：翡翠绿色光环
+  - 🟡 **注意状态（50% - 69%）**：金黄琥珀色光环
+  - 🟠 **预警状态（20% - 49%）**：珊瑚橙色光环
+  - 🔴 **紧急状态（< 20%）**：鲜红色急救警示
+- **边缘吸附自动折叠**：将胶囊拖动至屏幕左/右/上边缘，自动收缩为极简呼吸感微型手柄，随时一键展开。
 
-克隆本仓库并执行安装脚本：
+### 📁 2. 单项目用量深度追踪 (`This Project`)
+- **工作区自动识别**：自动根据当前打开的项目工作区绑定统计，无需手动配置。
+- **逐请求级精细账本**：实时按天拆分呈现当前项目的未缓存输入 (Input)、缓存读取 (Cache)、模型输出 (Output) 以及精准折算费用。
+- **活跃开发天数统计**：直观展示当前项目的开发周期与活跃度。
 
-```bash
+### 🏆 3. 全部项目用量排行榜与能效分析 (`All Projects`)
+- **全局多项目综合对比**：在统一看板中横向列出本地所有参与过 AI 辅助开发的项目。
+- **多维度智能排序**：支持按项目总消耗、今日消耗、活跃天数及缓存命中率 (Cache Hit Rate) 排序，轻松定位哪一个项目最耗 Token，哪一个项目 Prompt 缓存利用最充分。
+
+### 📅 4. GitHub 风格活跃日历热力图与模型明细 (`Activity & Usage`)
+- **年度用量热力图**：直观展示过去一年中每一天的 Token 消耗强度与编码活跃度。
+- **模型消耗分布明细**：精确柱状图与占比表，细分 Gemini Flash、Gemini Pro、Claude Sonnet 等不同模型的消耗比例。
+- **2×4 核心指标规整矩阵**：全面统揽今日、本周、本月、累计四大周期用量。
+
+### 💱 5. 右上角多币种实时汇率折算
+- **默认马币 (RM MYR)**：专为东南亚与本土开发者优化预设。
+- **全球主流货币一键切换**：支持 **美元 ($ USD)**、**人民币 (¥ CNY)**、**欧元 (€ EUR)**、**港币 (HK$ HKD)**、**新台币 (NT$ TWD)**、**日元 (JP¥ JPY)** 与 **英镑 (£ GBP)**，选择后自动持久化记忆。
+
+### 🛡️ 6. 128MB 内存固化与 100% 本地 SQLite 持久账本
+- **128MB 内存上限防护**：彻底消除超长会话默认 8MB 内存上限导致的统计截断或崩溃问题。
+- **本地 SQLite 安全存储 (`usage-v1`)**：每一次 Token 消耗精准落库，即便在 Antigravity 中清空或删除聊天会话，历史用量依然完整无损保留。
+- **一键 JSON 全量备份**：顶部直观导出按钮，随时导出离线数据备份。
+
+### 🔄 7. 插件内无缝自愈式自动升级
+- **一键检查与更新**：直接在插件菜单点击「Check for updates」，自动从 GitHub Releases 匹配最新版本。
+- **完整自愈热重启**：自动进行 SHA256 完整性校验、运行时数据备份，并在更新后平滑重载桌面悬浮窗，零手动复制门槛。
+
+---
+
+## 🚀 快速安装指南
+
+### 推荐方法 A：Windows (PowerShell)
+```powershell
 # 克隆仓库
-git clone https://github.com/WilChew/antigravity-usage.git
-cd antigravity-usage
+git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
+cd antigravity-corner
 
-# Windows (PowerShell)
+# 执行安装脚本
 .\install.ps1
+```
 
-# Linux / macOS (Bash)
+### 方法 B：Linux / macOS (Bash)
+```bash
+git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
+cd antigravity-corner
 chmod +x install.sh
 ./install.sh
 ```
 
-也可以前往 [GitHub Releases](https://github.com/WilChew/antigravity-usage/releases) 下载 `antigravity-usage-<version>.zip` 解压后运行安装脚本，或使用 Python 直接安装：
-
+### 方法 C：Python 命令行安装
 ```bash
 python manage.py install
 ```
 
-### 卸载
-
-```bash
-# Windows
-.\uninstall.ps1
-
-# Linux / macOS
-./uninstall.sh
-```
+> **环境依赖**：需要 Python 3.10+ 及已安装的 Google Antigravity。
 
 ---
 
-## ⚙️ 目录结构
+## 🖱️ 桌面悬浮窗操作手势
 
-- **`compat/inline-widget.cjs`**: 输入框旁内联实时悬浮气泡胶囊。
-- **`compat/usage-ui.cjs`**: 两排 8 格大窗口用量分析弹窗、多货币选择器及费用计算。
-- **`sidecars/panel/`**: 本地 Node.js 后台服务与 SQLite 账本存储。
+| 操作 | 对应效果 |
+| :--- | :--- |
+| **单击悬浮胶囊** | 呼出 / 收起 5 小时配额与极简微型 HUD 卡片 |
+| **按住左键拖拽** | 在桌面或多显示器之间自由移动悬浮窗 |
+| **拖拽至屏幕边缘** | 自动吸附并折叠为微型边缘标签 |
+| **点击边缘标签** | 恢复展开为完整悬浮胶囊 |
+| **右键系统托盘图标** | 弹出快捷菜单（切换停靠、隐藏悬浮窗、打开设置、退出） |
 
 ---
 
-## 📄 开源许可
+## 📄 开源许可证
 
-本项目遵循 MIT 开源许可协议，详情参见 [LICENSE](LICENSE)。
+本项目基于 [MIT License](LICENSE) 开源，100% 免费、离线私有、不收集任何用户数据。

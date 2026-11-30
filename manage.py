@@ -189,7 +189,7 @@ def status():
 
 def package(output=None):
     version = json_read(SOURCE / 'plugin.json')['version']
-    output = Path(output) if output else SOURCE / 'dist' / f'antigravity-usage-{version}.zip'
+    output = Path(output) if output else SOURCE / 'dist' / f'antigravity-corner-{version}.zip'
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as bundle:
         for name in DIST_FILES:
@@ -202,7 +202,7 @@ def package(output=None):
                     continue
                 if file.suffix in {'.log', '.pyc'}:
                     continue
-                bundle.write(file, Path('antigravity-usage') / file.relative_to(SOURCE))
+                bundle.write(file, Path('antigravity-corner') / file.relative_to(SOURCE))
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
     output.with_suffix('.zip.sha256').write_text(f'{digest}  {output.name}\n', encoding='utf-8')
     print('Package:', output)

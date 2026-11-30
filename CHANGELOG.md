@@ -1,5 +1,18 @@
 # Changelog
 
+## [v1.4.0] - 2026-11-30
+
+### 🚀 Rebranded to Antigravity Corner / 全面升级更名为 Antigravity Corner
+- **Project Rebranding (项目全新命名为 Antigravity Corner)**:
+  - 为避免与其他项目同名，正式更名为 **Antigravity Corner** (`antigravity-corner`)，寓意驻守在桌面一隅、专注提供深度洞察的开发者掌控角落。
+  - 同步更新清单文件、包名、安装脚本、单例互斥体及 GitHub 仓库名称。
+- **Spotlight Documentation & Killer Features (全新重写中英文 README)**:
+  - 聚焦展示单项目用量深度追踪 (`This Project`)、全项目排行榜 (`All Projects`)、Windows 极简微型 HUD 桌面悬浮窗、日历活跃热力图、多币种折算与 128MB 本地安全账本等核心独家优势。
+- **Asset Showcase Refresh (配套超清展示图更新)**:
+  - 更新全新品牌名与高分辨率卡片设计展示图 `assets/floating-bar-preview.png`。
+
+---
+
 ## [v1.3.4] - 2026-11-30
 
 ### 🎨 Modern Micro-HUD Flyout Redesign / 现代微型 HUD 纯净卡片重构

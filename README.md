@@ -1,10 +1,10 @@
-# Antigravity Usage
+# Antigravity Corner
 
 <div align="center">
 
-**A modern, lightweight, private token tracking and usage dashboard for Google Antigravity.**
+**The Ultimate Developer Token Intelligence & Desktop Micro-HUD for Google Antigravity.**
 
-[![Version](https://img.shields.io/badge/version-1.3.4-blue.svg?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue.svg?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square)](#)
 
@@ -14,77 +14,100 @@
 
 ---
 
-## ✨ Features
+## 📸 Showcase & Preview
 
-- **⚡ Real-time Session Capsule**: Embedded directly beside the input bar, displaying real-time generation speed (`tok/s`), token cache hits, and context window consumption.
-- **📊 4-Tab Project & Usage Analytics**:
-  - **Activity & Usage details**: Calendar heatmap, model breakdown chart & table, and 2×4 metric grid (Today, This week, This month, All time + Uncached Input, Cache Read, Output Tokens, Requests).
-  - **This project & All projects**: Per-request daily project usage history (`usage-v1`), active days breakdown, and all-projects token ranking.
-- **💱 Multi-Currency Switcher**: Top-right currency menu defaulting to **MYR (RM)** and supporting **USD ($)**, **CNY (¥)**, **EUR (€)**, **HKD (HK$)**, **TWD (NT$)**, **JPY (JP¥)**, and **GBP (£)**. Automatically remembers your selection.
-- **🛡️ 128MB Memory Budget Hardening**: Prevents truncation or crashing during long-running sessions.
-- **💾 Persistent Usage Ledger**: Built on local SQLite storage. Preserves historical usage statistics even when clearing or deleting chats.
-- **📦 One-Click JSON Export**: Backup your complete historical usage ledger anytime.
-- **🔄 In-App GitHub Release Updates**: Click **Check for updates** in the plugin menu to check and install new verified releases from [WilChew/antigravity-usage](https://github.com/WilChew/antigravity-usage/releases).
-- **🪟 Windows Floating Status Capsule**: Ultra-compact, always-on-top desktop pill that stays visible even when Antigravity is minimized, synced to Antigravity's open/close lifecycle.
+![Antigravity Corner - Windows Floating Capsule & Micro-HUD](assets/floating-bar-preview.png)
 
 ---
 
-## 📸 Floating Capsule & Micro-HUD Preview & Guide
+## 🌟 Why Antigravity Corner?
 
-![Windows Floating Status Capsule](assets/floating-bar-preview.png)
+Most token monitors only display a single global token number. **Antigravity Corner** turns your Antigravity IDE and App into a comprehensive developer command center: track workspace costs per-project, benchmark multi-project rankings, and monitor live agent thinking phases directly from your Windows desktop with zero distraction.
 
-1. **Modern Micro-HUD Popover (Click Capsule to Toggle)**: Click the capsule once to pop up a sleek, dark obsidian micro-HUD showing your real-time 5-hour quota percentage, smooth rounded capsule progress bar, active AI model, and live status.
-2. **Quota Health & Dynamic Halos**: Real-time remaining 5-hour quota with automatic visual alerts — **Green (`>= 70%`)**, **Yellow (`< 70%`)**, **Orange (`< 50%`)**, and **Red (`< 20%`)**.
-3. **Live Elapsed Timer & Status**: Displays `Free`, `Running Xs`, and `Action Needed`, keeping you in sync with agent progress.
-4. **Edge Docking & Screen Clamping**: Automatically snaps to screen edges into a minimal indicator tab, never overlaps the taskbar, and exits cleanly when Antigravity closes.
+---
+
+## ✨ Killer Features
+
+### 🪟 1. Windows Desktop Floating Capsule & Obsidian Micro-HUD
+- **Always-on-Top Desktop Pill**: Stays smoothly rendered above all windows even when Antigravity is minimized, perfectly synced with Antigravity's open/close lifecycle.
+- **One-Click Modern Micro-HUD Popover**: Click the capsule once to pop over a sleek, dark obsidian micro-HUD. Features a high-contrast 5-Hour quota percentage, a smooth rounded capsule pill progress bar, active AI model display, and live agent status.
+- **Dynamic 5-Hour Quota Health Warning**: The logo halo and micro-HUD automatically shift colors as your 5h quota depletes:
+  - 🟢 **Healthy (`>= 70%`)**: Vivid Emerald Green
+  - 🟡 **Caution (`50% - 69%`)**: Golden Amber
+  - 🟠 **Warning (`20% - 49%`)**: Coral Orange
+  - 🔴 **Critical (`< 20%`)**: Vivid Red
+- **Edge-Docking Handle**: Drag the capsule to any screen edge to auto-collapse into a subtle, low-profile breathing tab.
+
+### 📁 2. Single-Project Deep Dive Analytics (`This Project`)
+- **Automatic Workspace Detection**: Identifies the currently active workspace/project automatically.
+- **Granular Token Breakdown**: Real-time per-request daily usage ledger detailing Uncached Input, Cache Read, Output tokens, and estimated cost.
+- **Active Development Days**: Track project velocity and active coding days without manual logging.
+
+### 🏆 3. All-Projects Leaderboard & Efficiency Ranking (`All Projects`)
+- **Global Workspace Benchmark**: Compare all your local coding projects in a unified, sortable leaderboard.
+- **Multi-Dimensional Metrics**: Sort and analyze projects by Total Tokens, Today's Tokens, Active Days, and Cache Hit Rate to spot resource-intensive repositories and optimize prompt caching.
+
+### 📅 4. Activity Calendar Heatmap & Model Breakdown (`Activity & Usage`)
+- **GitHub-Style Contribution Heatmap**: Visualizes your daily AI coding intensity across the entire year.
+- **Model-by-Model Breakdown**: Detailed bar charts and percentage matrices across Gemini Flash, Gemini Pro, Claude Sonnet, and custom models.
+- **2×4 Metric Matrix**: Instant summary covering Today, This Week, This Month, and All-Time consumption.
+
+### 💱 5. Multi-Currency Instant Switcher
+- **Native Malaysian Ringgit (MYR - RM) Default**: Tailored for regional developers, with real-time conversion rates.
+- **Global Currency Support**: One-click switching between **USD ($)**, **CNY (¥)**, **EUR (€)**, **HKD (HK$)**, **TWD (NT$)**, **JPY (JP¥)**, and **GBP (£)** with persistent preference memory.
+
+### 🛡️ 6. 128MB Memory Budget & 100% Offline SQLite Ledger
+- **Hardened Memory Architecture**: 128MB heap memory budget completely eliminates the 8MB out-of-memory truncation bugs during massive agent sessions.
+- **Local SQLite Persistence (`usage-v1`)**: Every single token and request is securely saved locally. Your historical statistics stay intact even if you clear or delete chat sessions.
+- **One-Click JSON Export**: Backup your complete token ledger anytime with zero cloud dependency.
+
+### 🔄 7. In-App Seamless Self-Healing Updates
+- **One-Click Update Checker**: Check for verified releases directly from the plugin menu.
+- **Zero-Friction Hot Reload**: Downloads, validates SHA256 integrity, backs up runtime data, and hot-reloads the floating bar without manual file copying.
 
 ---
 
 ## 🚀 Quick Start
 
-### Installation
+### Option A: Windows PowerShell (Recommended)
+```powershell
+# Clone the repository
+git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
+cd antigravity-corner
 
-Clone the repository and run the installer:
-
-```bash
-# Clone repository
-git clone https://github.com/WilChew/antigravity-usage.git
-cd antigravity-usage
-
-# Windows (PowerShell)
+# Run installer
 .\install.ps1
+```
 
-# Linux / macOS (Bash)
+### Option B: Linux / macOS (Bash)
+```bash
+git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
+cd antigravity-corner
 chmod +x install.sh
 ./install.sh
 ```
 
-Or download `antigravity-usage-<version>.zip` from [GitHub Releases](https://github.com/WilChew/antigravity-usage/releases), extract it, and run:
-
+### Option C: Python Direct Install
 ```bash
 python manage.py install
 ```
 
-### Uninstallation
-
-```bash
-# Windows
-.\uninstall.ps1
-
-# Linux / macOS
-./uninstall.sh
-```
+> **Requirements**: Python 3.10+ and Google Antigravity.
 
 ---
 
-## ⚙️ Architecture
+## 🖱️ Controls & Desktop Shortcuts
 
-- **`compat/inline-widget.cjs`**: Lightweight Shadow DOM status bar capsule.
-- **`compat/usage-ui.cjs`**: Full token usage modal dialog with 2-row layout and multi-currency picker.
-- **`sidecars/panel/`**: Local background sidecar service managing the SQLite usage database.
+| Action | Result |
+| :--- | :--- |
+| **Left Click Capsule** | Toggle the sleek 5-Hour Quota Micro-HUD popover |
+| **Left Click & Drag** | Move floating capsule anywhere across multiple monitors |
+| **Drag to Screen Edge** | Auto-collapse into a minimal edge-docking handle tab |
+| **Click Dock Tab** | Expand capsule back to normal size |
+| **Right Click Tray Icon** | Access Windows system tray menu (Toggle, Dock, Settings, Exit) |
 
 ---
 
 ## 📄 License
 
-MIT License. See [LICENSE](LICENSE) for details.
+Distributed under the [MIT License](LICENSE). 100% open-source, private, and local-first.

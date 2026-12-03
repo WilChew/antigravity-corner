@@ -127,6 +127,34 @@ chmod +x install.sh
 
 ---
 
+## ❓ FAQ
+
+<details>
+<summary><b>How do I monitor my Google Antigravity 5-hour quota in real time?</b></summary>
+
+Once installed, **Antigravity Corner** launches a lightweight always-on-top desktop pill synced with Antigravity. Click the capsule once to open the Micro-HUD popover and view your live 5-hour quota percentage, progress bar, active model, and agent status. The halo ring shifts from Green (`>=70%`) to Amber (`50-69%`), Orange (`20-49%`), and Red (`<20%`).
+</details>
+
+<details>
+<summary><b>How can I check Antigravity token usage and cost per project?</b></summary>
+
+Open the **This Project** tab inside Antigravity to inspect granular per-request token consumption (Uncached Input, Cache Read, Output) and estimated costs for your active workspace, or open **All Projects** to compare repositories in a sortable efficiency leaderboard.
+</details>
+
+<details>
+<summary><b>Does it fix the 8MB memory limit / truncation crash on long agent sessions?</b></summary>
+
+Yes. Antigravity Corner allocates a dedicated **128MB heap memory budget** and persists usage records into a local **SQLite ledger (`usage-v1`)**, preventing out-of-memory truncation during heavy multi-subagent runs.
+</details>
+
+<details>
+<summary><b>Is any usage data sent to external servers?</b></summary>
+
+No. All token parsing, cost calculation, and SQLite storage run **100% locally and offline** on your machine.
+</details>
+
+---
+
 ## 📄 License
 
 Distributed under the [MIT License](LICENSE). 100% open-source, private, and local-first.

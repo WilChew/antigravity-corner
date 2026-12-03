@@ -144,3 +144,34 @@ GitHub: https://github.com/WilChew/antigravity-usage
 2. **产品形态**：桌面透明药丸胶囊，不占屏幕空间；支持单击展开微型仪表盘，边缘自动吸附收起。
 3. **数据沉淀**：把每个项目各自消耗的 Token 与花费记录得清清楚楚，提供类似 GitHub 的年度绿格子热力图。
 4. **一键运行**：在 PowerShell 输入 `irm https://raw.githubusercontent.com/WilChew/antigravity-usage/main/install.ps1 | iex` 立即体验。
+
+---
+
+## 6. 阮一峰《科技爱好者周刊》（`ruanyf/weekly`）自荐模板
+
+前往 [ruanyf/weekly Issues](https://github.com/ruanyf/weekly/issues/new) 提交新 Issue：
+
+- **Issue 标题**：
+  ```text
+  自荐开源项目：Antigravity Corner - Google Antigravity 桌面悬浮 Micro-HUD 与单项目 Token 账本
+  ```
+- **Issue 内容**：
+  ```markdown
+  - 项目名称：Antigravity Corner
+  - 仓库地址：https://github.com/WilChew/antigravity-usage
+  - 开源协议：MIT
+  - 一句话介绍：专为 Google Antigravity 打造的 Windows 桌面悬浮 Micro-HUD 与本地单项目 Token 账本插件，实时监控 5 小时配额健康度、多项目能耗排行与热力图，100% 离线 SQLite 存储。
+  - 界面预览：
+  ![Antigravity Corner](https://raw.githubusercontent.com/WilChew/antigravity-usage/main/assets/social-preview.png)
+  ```
+
+---
+
+## 7. GitHub Awesome 清单 PR 模板
+
+在 GitHub 搜索 `awesome-antigravity`、`awesome-gemini`、`awesome-ai-devtools` 等仓库，Fork 后在对应列表下提 PR 添加以下 1 行：
+
+```markdown
+- [Antigravity Corner](https://github.com/WilChew/antigravity-usage) - Always-on-top Windows desktop Micro-HUD, 5H quota health indicator, per-project token analytics, and offline SQLite ledger for Google Antigravity.
+```
+

@@ -127,6 +127,34 @@ chmod +x install.sh
 
 ---
 
+## ❓ 常见问题 (FAQ)
+
+<details>
+<summary><b>如何实时监控 Google Antigravity 的 5 小时配额（5H Quota）？</b></summary>
+
+安装完成后，**Antigravity Corner** 会在桌面启动一个跟随 Antigravity 开关的置顶悬浮胶囊。单击胶囊即可展开 Micro-HUD，实时查看 5 小时剩余配额百分比、胶囊进度条、当前模型与 Agent 状态。光环颜色会随剩余配额自动从绿（`>=70%`）变为黄（`50-69%`）、橙（`20-49%`）、红（`<20%`）。
+</details>
+
+<details>
+<summary><b>如何查看单个项目的 Token 消耗与所有项目排行榜？</b></summary>
+
+在 Antigravity 面板中切换到 **`This Project`** 即可查看当前工作区的每日请求明细与预估费用；切换到 **`All Projects`** 则可按总消耗、今日消耗、活跃天数和缓存命中率对所有本地项目进行排行。
+</details>
+
+<details>
+<summary><b>长对话 / 多 Agent 运行时会出现 8MB 内存溢出崩溃吗？</b></summary>
+
+不会。本项目专门配置了 **128MB 堆内存上限**，并将消耗明细持久化到本地 **SQLite 账本（`usage-v1`）**，即使清理会话也不会丢失历史数据。
+</details>
+
+<details>
+<summary><b>会上传任何个人或代码数据到云端吗？</b></summary>
+
+完全不会。所有统计、汇率换算与 SQLite 账本均 **100% 本地离线运行**，不依赖任何第三方云端服务。
+</details>
+
+---
+
 ## 📄 开源许可证
 
 本项目基于 [MIT License](LICENSE) 开源。100% 本地运行、尊重隐私、自由使用。

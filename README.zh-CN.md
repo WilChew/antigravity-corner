@@ -4,9 +4,9 @@
 
 **专为 Google Antigravity 打造的终极 Token 消耗洞察面板与 Windows 桌面悬浮 Micro-HUD。**
 
-[![Release](https://img.shields.io/github/v/release/WilChew/antigravity-usage?style=flat-square&color=blue)](https://github.com/WilChew/antigravity-usage/releases)
-[![Stars](https://img.shields.io/github/stars/WilChew/antigravity-usage?style=flat-square&color=gold)](https://github.com/WilChew/antigravity-usage/stargazers)
-[![Visitors](https://visitor-badge.laobi.icu/badge?page_id=WilChew.antigravity-usage)](https://github.com/WilChew/antigravity-usage)
+[![Release](https://img.shields.io/github/v/release/WilChew/antigravity-corner?style=flat-square&color=blue)](https://github.com/WilChew/antigravity-corner/releases)
+[![Stars](https://img.shields.io/github/stars/WilChew/antigravity-corner?style=flat-square&color=gold)](https://github.com/WilChew/antigravity-corner/stargazers)
+[![Visitors](https://visitor-badge.laobi.icu/badge?page_id=WilChew.antigravity-usage)](https://github.com/WilChew/antigravity-corner)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square)](#)
 
@@ -21,7 +21,7 @@
 以当前用户身份打开 PowerShell 终端并运行：
 
 ```powershell
-irm https://raw.githubusercontent.com/WilChew/antigravity-usage/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/WilChew/antigravity-corner/main/install.ps1 | iex
 ```
 
 > *无需手动 git clone。脚本自动从 GitHub 获取最新稳定发布包、校验完整性、部署并启动悬浮胶囊。*
@@ -95,19 +95,19 @@ irm https://raw.githubusercontent.com/WilChew/antigravity-usage/main/install.ps1
 
 ### 方式 1：远程一键在线安装（推荐）
 ```powershell
-irm https://raw.githubusercontent.com/WilChew/antigravity-usage/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/WilChew/antigravity-corner/main/install.ps1 | iex
 ```
 
 ### 方式 2：克隆源码本地安装
 ```powershell
-git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
+git clone https://github.com/WilChew/antigravity-corner.git antigravity-corner
 cd antigravity-corner
 .\install.ps1
 ```
 
 ### 方式 3：Linux / macOS (Bash)
 ```bash
-git clone https://github.com/WilChew/antigravity-usage.git antigravity-corner
+git clone https://github.com/WilChew/antigravity-corner.git antigravity-corner
 cd antigravity-corner
 chmod +x install.sh
 ./install.sh

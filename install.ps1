@@ -23,14 +23,14 @@ if ($localManagePy) {
     if ($PanelOnly) { $pulseArguments += '--panel-only' }
     & $pulsePython.Source @pulseArguments
     if ($LASTEXITCODE -ne 0) { throw 'Antigravity Corner installation failed. See the error above.' }
-    Write-Host "`nEnjoying Antigravity Corner? Star us on GitHub: https://github.com/WilChew/antigravity-usage" -ForegroundColor Yellow
+    Write-Host "`nEnjoying Antigravity Corner? Star us on GitHub: https://github.com/WilChew/antigravity-corner" -ForegroundColor Yellow
 } else {
     # Remote One-Line Installation (e.g. irm ... | iex)
     Write-Host "==================================================" -ForegroundColor Cyan
     Write-Host "  Installing Antigravity Corner from GitHub...    " -ForegroundColor Cyan
     Write-Host "==================================================" -ForegroundColor Cyan
     
-    $repo = "WilChew/antigravity-usage"
+    $repo = "WilChew/antigravity-corner"
     $latestReleaseUrl = "https://api.github.com/repos/$repo/releases/latest"
     $zipUrl = $null
     $version = "latest"
@@ -82,7 +82,7 @@ if ($localManagePy) {
         if ($LASTEXITCODE -ne 0) { throw 'Installation script exited with an error.' }
         
         Write-Host "`n[Antigravity Corner] Installation successfully completed! Enjoy coding!" -ForegroundColor Green
-        Write-Host "Enjoying Antigravity Corner? Star us on GitHub: https://github.com/WilChew/antigravity-usage" -ForegroundColor Yellow
+        Write-Host "Enjoying Antigravity Corner? Star us on GitHub: https://github.com/WilChew/antigravity-corner" -ForegroundColor Yellow
     } finally {
         if (Test-Path $tempZip) { Remove-Item $tempZip -Force -ErrorAction SilentlyContinue }
         if (Test-Path $tempDir) { Remove-Item $tempDir -Recurse -Force -ErrorAction SilentlyContinue }
